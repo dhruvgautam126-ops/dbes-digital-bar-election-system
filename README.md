@@ -50,7 +50,21 @@ D:\DBES\.venv\Scripts\python.exe -m app.seed
 D:\DBES\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Start the web portals & Flutter Voter web demo:
+Start the web portals & Flutter Voter web demo (or use `scripts\dbes_ctl.py` for one-command start & LAN server mode):
+
+```powershell
+cd D:\DBES
+# Option A: One-command localhost startup
+D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py start-all
+
+# Option B: Laptop Wi-Fi LAN Server Mode (for phone APKs & LAN browsers on same Wi-Fi)
+D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py start-lan
+
+# Build release Android APK targeting detected Laptop LAN IP
+D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py build-apk
+```
+
+Manual localhost commands:
 
 ```powershell
 cd D:\DBES
@@ -59,6 +73,9 @@ npm.cmd --workspace=@dbes/scrutiny-portal run start  # http://127.0.0.1:3002
 npm.cmd --workspace=@dbes/admin-portal run start     # http://127.0.0.1:3003
 D:\DBES\.venv\Scripts\python.exe -m http.server 3004 --bind 127.0.0.1 --directory apps\voter-mobile\build\web
 ```
+
+> **Windows Firewall Note for Wi-Fi LAN APK Testing:** If another phone on the same Wi-Fi (`Airtel_Gautam`) cannot reach `http://<LAN_IP>:8000`, open **PowerShell as Administrator** once and allow inbound TCP ports:
+> `New-NetFirewallRule -DisplayName "DBES LAN Demo" -Direction Inbound -Protocol TCP -LocalPort 8000,3001-3004 -Action Allow`
 
 Generated local demo credentials and TOTP secrets are stored in `D:\DBES\.runtime\LOCAL_DEMO_CREDENTIALS.txt` (gitignored).
 

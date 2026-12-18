@@ -183,7 +183,45 @@ def _is_port_open(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
+def _detect_lan_ip() -> str:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.168.1.1", 80))
+            ip = s.getsockname()[0]
+            if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
+                return ip
+    except Exception:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
+                return ip
+    except Exception:
+        pass
+    return "127.0.0.1"
+
+
+def _stop_port_listener(port: int) -> None:
+    if os.name == "nt":
+        res = subprocess.run(
+            ["netstat", "-ano", "-p", "TCP"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        pids: set[str] = set()
+        for line in res.stdout.splitlines():
+            parts = line.split()
+            if len(parts) >= 5 and parts[1].endswith(f":{port}") and parts[3].upper() == "LISTENING":
+                pids.add(parts[4])
+        for pid in pids:
+            if pid.isdigit() and int(pid) > 0:
+                subprocess.run(["taskkill", "/F", "/PID", pid], capture_output=True, check=False)
+
+
 def cmd_status() -> None:
+    lan_ip = _detect_lan_ip()
     services = [
         ("PostgreSQL 17", 55432, None),
         ("FastAPI Backend", 8000, "http://127.0.0.1:8000/api/v1/health/ready"),
@@ -192,6 +230,7 @@ def cmd_status() -> None:
         ("DBES Audit & Admin", 3003, "http://127.0.0.1:3003"),
         ("DBES Voter (Web)", 3004, "http://127.0.0.1:3004"),
     ]
+    print(f"Detected Laptop Wi-Fi/LAN IPv4: {lan_ip}")
     for name, port, url in services:
         up = _is_port_open(port)
         detail = "LISTENING" if up else "STOPPED"
@@ -204,7 +243,7 @@ def cmd_status() -> None:
         print(f"{name:22s} | 127.0.0.1:{port:<5d} | {detail}")
 
 
-def cmd_start_all() -> None:
+def _launch_app_services(*, bind_host: str, restart: bool) -> None:
     cmd_start_db()
     python_exe = str(ROOT / ".venv" / "Scripts" / "python.exe")
     uvicorn_exe = str(ROOT / ".venv" / "Scripts" / "uvicorn.exe")
@@ -212,30 +251,104 @@ def cmd_start_all() -> None:
     log_dir.mkdir(parents=True, exist_ok=True)
     pids_file = RUNTIME / "service_pids.txt"
 
+    portal_script = "start:lan" if bind_host == "0.0.0.0" else "start"
     specs = [
-        ("backend", 8000, [uvicorn_exe, "app.main:app", "--host", "127.0.0.1", "--port", "8000"], ROOT / "backend"),
-        ("public", 3001, ["npm.cmd", "--workspace=@dbes/public-portal", "run", "start"], ROOT),
-        ("scrutiny", 3002, ["npm.cmd", "--workspace=@dbes/scrutiny-portal", "run", "start"], ROOT),
-        ("admin", 3003, ["npm.cmd", "--workspace=@dbes/admin-portal", "run", "start"], ROOT),
-        ("voter", 3004, [python_exe, "-m", "http.server", "3004", "--bind", "127.0.0.1", "--directory", str(ROOT / "apps" / "voter-mobile" / "build" / "web")], ROOT),
+        ("backend", 8000, [uvicorn_exe, "app.main:app", "--host", bind_host, "--port", "8000"], ROOT / "backend"),
+        ("public", 3001, ["npm.cmd", "--workspace=@dbes/public-portal", "run", portal_script], ROOT),
+        ("scrutiny", 3002, ["npm.cmd", "--workspace=@dbes/scrutiny-portal", "run", portal_script], ROOT),
+        ("admin", 3003, ["npm.cmd", "--workspace=@dbes/admin-portal", "run", portal_script], ROOT),
+        (
+            "voter",
+            3004,
+            [python_exe, "-m", "http.server", "3004", "--bind", bind_host, "--directory", str(ROOT / "apps" / "voter-mobile" / "build" / "web")],
+            ROOT,
+        ),
     ]
     started = []
     for name, port, cmd, cwd in specs:
+        if restart and _is_port_open(port):
+            _stop_port_listener(port)
+            time.sleep(0.4)
         if _is_port_open(port):
-            print(f"{name} already listening on port {port} (skipping).")
+            print(f"{name} already listening on port {port} (skipping; pass --restart to rebind).")
             continue
         log_f = open(log_dir / f"{name}.log", "w", encoding="utf-8")
         proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=log_f, stderr=subprocess.STDOUT)
         started.append(f"{name}={proc.pid}")
-        print(f"Started {name} on port {port} (PID {proc.pid})")
+        print(f"Started {name} on {bind_host}:{port} (PID {proc.pid})")
     if started:
         pids_file.write_text("\n".join(started) + "\n", encoding="utf-8")
 
 
+def cmd_start_all(restart: bool = False) -> None:
+    _launch_app_services(bind_host="127.0.0.1", restart=restart)
+
+
+def cmd_start_lan(restart: bool = True) -> None:
+    lan_ip = _detect_lan_ip()
+    _launch_app_services(bind_host="0.0.0.0", restart=restart)
+    print("\n--- DBES Laptop Wi-Fi LAN Server URLs (Same Wi-Fi Phones & Browsers) ---")
+    print(f"  FastAPI Backend API : http://{lan_ip}:8000/docs")
+    print(f"  DBES Public Portal  : http://{lan_ip}:3001")
+    print(f"  DBES Scrutiny Portal: http://{lan_ip}:3002")
+    print(f"  DBES Audit & Admin  : http://{lan_ip}:3003")
+    print(f"  DBES Voter (Web)    : http://{lan_ip}:3004")
+    print("Note: If another phone on Wi-Fi cannot connect, allow inbound TCP ports 8000,3001-3004 in Windows Defender Firewall.")
+
+
+def cmd_build_apk(api_url: str | None = None) -> None:
+    lan_ip = _detect_lan_ip()
+    resolved_api = (api_url or f"http://{lan_ip}:8000/api/v1").rstrip("/")
+    jdk_home = RUNTIME / "jdk17"
+    android_sdk = RUNTIME / "android-sdk"
+    flutter_bat = RUNTIME / "flutter" / "bin" / "flutter.bat"
+    if not (jdk_home / "bin" / "java.exe").exists():
+        raise SystemExit(f"JDK 17 missing at {jdk_home}")
+    if not android_sdk.exists():
+        raise SystemExit(f"Android SDK missing at {android_sdk}")
+    if not flutter_bat.exists():
+        raise SystemExit(f"Flutter SDK missing at {flutter_bat}")
+
+    temp_dir = RUNTIME / "tmp"
+    for d in (temp_dir, RUNTIME / "android-user", RUNTIME / "gradle-home", RUNTIME / "pub-cache", ROOT / "releases"):
+        d.mkdir(parents=True, exist_ok=True)
+
+    env = os.environ.copy()
+    env["JAVA_HOME"] = str(jdk_home)
+    env["ANDROID_HOME"] = str(android_sdk)
+    env["ANDROID_SDK_ROOT"] = str(android_sdk)
+    env["ANDROID_USER_HOME"] = str(RUNTIME / "android-user")
+    env["GRADLE_USER_HOME"] = str(RUNTIME / "gradle-home")
+    env["PUB_CACHE"] = str(RUNTIME / "pub-cache")
+    env["TEMP"] = str(temp_dir)
+    env["TMP"] = str(temp_dir)
+    env["PATH"] = f"{jdk_home / 'bin'};{RUNTIME / 'flutter' / 'bin'};{env.get('PATH', '')}"
+
+    voter_dir = ROOT / "apps" / "voter-mobile"
+    print(f"Building release Android APK for DBES Voter targeting {resolved_api} ...")
+    subprocess.run(
+        [str(flutter_bat), "build", "apk", "--release", f"--dart-define=DBES_API_URL={resolved_api}"],
+        cwd=str(voter_dir),
+        env=env,
+        check=True,
+    )
+    built_apk = voter_dir / "build" / "app" / "outputs" / "flutter-apk" / "app-release.apk"
+    dest_apk = ROOT / "releases" / "dbes-voter-demo.apk"
+    shutil.copy2(built_apk, dest_apk)
+    digest = hashlib.sha256(dest_apk.read_bytes()).hexdigest()
+    (ROOT / "releases" / "dbes-voter-demo.apk.sha256").write_text(f"{digest}  dbes-voter-demo.apk\n", encoding="ascii")
+    print(f"APK built & copied: {dest_apk} ({dest_apk.stat().st_size} bytes, sha256={digest})")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["setup-env", "start-db", "stop-db", "backup-db", "status", "start-all"])
+    parser.add_argument(
+        "action",
+        choices=["setup-env", "start-db", "stop-db", "backup-db", "status", "start-all", "start-lan", "build-apk"],
+    )
     parser.add_argument("--verify-restore", action="store_true")
+    parser.add_argument("--restart", action="store_true")
+    parser.add_argument("--api-url", default=None)
     args = parser.parse_args()
     if args.action == "setup-env":
         cmd_setup_env()
@@ -248,4 +361,8 @@ if __name__ == "__main__":
     elif args.action == "status":
         cmd_status()
     elif args.action == "start-all":
-        cmd_start_all()
+        cmd_start_all(restart=args.restart)
+    elif args.action == "start-lan":
+        cmd_start_lan(restart=True)
+    elif args.action == "build-apk":
+        cmd_build_apk(api_url=args.api_url)

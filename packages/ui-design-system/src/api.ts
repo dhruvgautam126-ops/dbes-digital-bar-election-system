@@ -1,5 +1,14 @@
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_DBES_API_URL || "http://127.0.0.1:8000/api/v1";
+export function getApiBaseUrl(): string {
+  if (typeof window !== "undefined" && window.location.hostname) {
+    const host = window.location.hostname;
+    if (host !== "127.0.0.1" && host !== "localhost") {
+      return `http://${host}:8000/api/v1`;
+    }
+  }
+  return process.env.NEXT_PUBLIC_DBES_API_URL || "http://127.0.0.1:8000/api/v1";
+}
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export class ApiClientError extends Error {
   status: number;
@@ -29,7 +38,7 @@ export async function dbesFetch<T>(
     finalHeaders["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
     ...rest,
     headers: finalHeaders,
     cache: "no-store",

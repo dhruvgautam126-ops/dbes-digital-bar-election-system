@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class ApiException implements Exception {
@@ -12,15 +13,26 @@ class ApiException implements Exception {
 }
 
 class DbesVoterApi {
-  final String baseUrl;
+  String baseUrl;
   String? accessToken;
 
-  DbesVoterApi({
-    this.baseUrl = const String.fromEnvironment(
-      'DBES_API_URL',
-      defaultValue: 'http://127.0.0.1:8000/api/v1',
-    ),
-  });
+  static String _defaultBaseUrl() {
+    const envUrl = String.fromEnvironment('DBES_API_URL', defaultValue: '');
+    if (envUrl.isNotEmpty) return envUrl;
+    if (kIsWeb) {
+      final host = Uri.base.host.isNotEmpty ? Uri.base.host : '127.0.0.1';
+      return 'http://$host:8000/api/v1';
+    }
+    // Default laptop Wi-Fi LAN server address for Android APKs (editable in app UI)
+    return 'http://192.168.1.6:8000/api/v1';
+  }
+
+  DbesVoterApi({String? baseUrl}) : baseUrl = baseUrl ?? _defaultBaseUrl();
+
+  Future<Map<String, dynamic>> checkServerHealth() async {
+    final resp = await http.get(Uri.parse('$baseUrl/health/ready')).timeout(const Duration(seconds: 6));
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
 
   Map<String, String> _headers({bool withJson = true}) {
     final headers = <String, String>{};
@@ -228,5 +240,19 @@ class DbesVoterApi {
       }
     }
     throw ApiException(resp.statusCode, 'Unable to load paper (${resp.statusCode})');
+  }
+
+  Future<List<dynamic>> getMyNominations() async {
+    final resp = await http.get(Uri.parse('$baseUrl/nominations/'), headers: _headers());
+    return await _handleResponse(resp) as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> submitNomination(Map<String, dynamic> body) async {
+    final resp = await http.post(
+      Uri.parse('$baseUrl/nominations/'),
+      headers: _headers(),
+      body: jsonEncode(body),
+    );
+    return await _handleResponse(resp) as Map<String, dynamic>;
   }
 }

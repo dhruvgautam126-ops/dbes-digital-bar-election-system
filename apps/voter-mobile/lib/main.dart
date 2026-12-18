@@ -39,7 +39,19 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
   List<dynamic> _complaints = [];
   List<dynamic> _appeals = [];
   List<dynamic> _notifications = [];
+  List<dynamic> _nominations = [];
   String? _mfaSecretPreview;
+
+  // Server connection (LAN IP for Android APK or localhost for web)
+  final _serverUrlCtrl = TextEditingController();
+
+  // Nomination demo controllers
+  String? _nomElectionId;
+  final _nomPostCodeCtrl = TextEditingController(text: 'MEMBER_EXEC');
+  final _nomPostTitleEnCtrl = TextEditingController(text: 'Executive Member (Demo)');
+  final _nomProposerCtrl = TextEditingController();
+  final _nomSeconderCtrl = TextEditingController();
+  final _nomManifestoCtrl = TextEditingController();
 
   // Login, OTP & registration controllers
   final _loginEmailCtrl = TextEditingController();
@@ -76,6 +88,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
   @override
   void initState() {
     super.initState();
+    _serverUrlCtrl.text = _api.baseUrl;
     _loadPublicData();
   }
 
@@ -106,11 +119,13 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _api.getPublicElections(),
         _api.getPublicCandidates(),
         _api.getPublicNotices(),
+        _api.getMyNominations().catchError((_) => <dynamic>[]),
       ]);
       if (!mounted) return;
       final adv = results[0] as Map<String, dynamic>;
       _editNameCtrl.text = adv['full_name']?.toString() ?? '';
       _editEmailCtrl.text = adv['email']?.toString() ?? '';
+      _editPhoneCtrl.text = adv['phone_number']?.toString() ?? '';
       _editCityCtrl.text = adv['practice_city']?.toString() ?? '';
       _editChamberCtrl.text = adv['chamber_address_demo']?.toString() ?? '';
       _editCopCtrl.text = adv['cop_number']?.toString() ?? '';
@@ -122,6 +137,10 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _elections = results[4] as List<dynamic>;
         _candidates = results[5] as List<dynamic>;
         _notices = results[6] as List<dynamic>;
+        _nominations = results[7] as List<dynamic>;
+        if (_nomElectionId == null && _elections.isNotEmpty) {
+          _nomElectionId = _elections.first['id']?.toString();
+        }
         _highContrast = adv['accessibility_high_contrast'] == true;
         _fontScale = (adv['accessibility_font_scale'] as num?)?.toDouble() ?? 1.0;
       });
@@ -282,6 +301,63 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
     }
   }
 
+  Future<void> _handleSaveAndTestServerUrl() async {
+    final url = _serverUrlCtrl.text.trim().replaceAll(RegExp(r'/*$'), '');
+    if (url.isEmpty) return;
+    setState(() {
+      _loading = true;
+      _statusMessage = null;
+    });
+    try {
+      _api.baseUrl = url;
+      final health = await _api.checkServerHealth();
+      await _loadPublicData();
+      setState(() {
+        _statusMessage = 'Connected to DBES server (${health['status'] ?? 'ok'}) at $url';
+      });
+    } catch (e) {
+      setState(() => _statusMessage = 'Connection failed ($url): $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleSubmitNomination() async {
+    if (_nomElectionId == null && _elections.isNotEmpty) {
+      _nomElectionId = _elections.first['id']?.toString();
+    }
+    if (_nomElectionId == null) {
+      setState(() => _statusMessage = 'No demonstration election available for nomination.');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _statusMessage = null;
+    });
+    try {
+      final manifestoEn = _nomManifestoCtrl.text.trim().length >= 10
+          ? _nomManifestoCtrl.text.trim()
+          : 'Fictional demonstration manifesto statement for scrutiny review.';
+      await _api.submitNomination({
+        'election_id': _nomElectionId,
+        'post_code': _nomPostCodeCtrl.text.trim(),
+        'post_title_en': _nomPostTitleEnCtrl.text.trim(),
+        'post_title_hi': '${_nomPostTitleEnCtrl.text.trim()} (डेमो)',
+        'proposer_advocate_ref': _nomProposerCtrl.text.trim(),
+        'seconder_advocate_ref': _nomSeconderCtrl.text.trim(),
+        'manifesto_summary_en': manifestoEn,
+        'manifesto_summary_hi': manifestoEn,
+      });
+      _nomManifestoCtrl.clear();
+      setState(() => _statusMessage = 'Demo nomination submitted for human scrutiny review.');
+      await _loadAuthenticatedData();
+    } catch (e) {
+      setState(() => _statusMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Widget _buildStatusPill(String rawStatus) {
     final meta = kStatusMeta[rawStatus] ??
         const StatusMeta('Submitted', 'प्रस्तुत', Color(0xFF475569), Icons.info);
@@ -338,6 +414,13 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
             ],
           ),
           actions: [
+            IconButton(
+              tooltip: 'Refresh Data',
+              icon: const Icon(Icons.refresh),
+              onPressed: _loading
+                  ? null
+                  : () => _isAuthenticated ? _loadAuthenticatedData() : _loadPublicData(),
+            ),
             TextButton(
               onPressed: () => setState(() => _lang = _lang == 'en' ? 'hi' : 'en'),
               child: Text(
@@ -588,10 +671,49 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                       child: const Text('Submit Demo Registration'),
                     ),
                   ],
+                  const SizedBox(height: 16),
+                  _buildServerConfigCard(),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildServerConfigCard() {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: Theme.of(context).dividerColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Laptop Backend Server URL (Wi-Fi LAN / Local)',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _serverUrlCtrl,
+              decoration: const InputDecoration(
+                isDense: true,
+                hintText: 'http://192.168.1.6:8000/api/v1',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _loading ? null : _handleSaveAndTestServerUrl,
+              icon: const Icon(Icons.wifi_tethering, size: 16),
+              label: const Text('Connect & Sync Server'),
+            ),
+          ],
         ),
       ),
     );
@@ -821,6 +943,104 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
             ),
           );
         }),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Submit Candidate Nomination (Demo — Human Scrutiny)',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                if (_elections.isNotEmpty)
+                  DropdownButtonFormField<String>(
+                    initialValue: _nomElectionId ?? _elections.first['id']?.toString(),
+                    decoration: const InputDecoration(labelText: 'Election', border: OutlineInputBorder()),
+                    isExpanded: true,
+                    items: _elections
+                        .map(
+                          (e) => DropdownMenuItem<String>(
+                            value: e['id']?.toString(),
+                            child: Text(
+                              '${e['jurisdiction_code']} • ${_lang == 'hi' ? e['title_hi'] : e['title_en']}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setState(() => _nomElectionId = v),
+                  ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nomPostCodeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Post Code',
+                    hintText: 'MEMBER_EXEC / SECRETARY',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nomPostTitleEnCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Post Title (Demo)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nomProposerCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Proposer Enrollment Ref (Verified Advocate)',
+                    hintText: 'UP/DEMO/GBA/1002',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nomSeconderCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Seconder Enrollment Ref (Verified Advocate)',
+                    hintText: 'UP/DEMO/GBA/1003',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nomManifestoCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Manifesto Summary (Demo, >=10 chars)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: _loading ? null : _handleSubmitNomination,
+                  style: FilledButton.styleFrom(backgroundColor: DbesTheme.navyPrimary),
+                  child: const Text('Submit Nomination for Human Scrutiny'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_nominations.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text('My Submitted Nominations', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          ..._nominations.map((n) => Card(
+                child: ListTile(
+                  title: Text('${n['post_title_en']} (${n['post_code']})'),
+                  subtitle: Text(
+                    'Status: ${n['scrutiny_status']} • Proposer: ${n['proposer_advocate_ref']}\nReason: ${n['scrutiny_reason'] ?? 'Awaiting human scrutiny'}',
+                  ),
+                  isThreeLine: true,
+                ),
+              )),
+        ],
         const SizedBox(height: 16),
         const Text('Approved Candidate Directory', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
@@ -1053,6 +1273,8 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        _buildServerConfigCard(),
       ],
     );
   }
