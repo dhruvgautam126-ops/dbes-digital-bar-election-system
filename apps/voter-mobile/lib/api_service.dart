@@ -1,0 +1,177 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+class ApiException implements Exception {
+  final int statusCode;
+  final String message;
+
+  ApiException(this.statusCode, this.message);
+
+  @override
+  String toString() => message;
+}
+
+class DbesVoterApi {
+  final String baseUrl;
+  String? accessToken;
+
+  DbesVoterApi({
+    this.baseUrl = const String.fromEnvironment(
+      'DBES_API_URL',
+      defaultValue: 'http://127.0.0.1:8000/api/v1',
+    ),
+  });
+
+  Map<String, String> _headers({bool withJson = true}) {
+    final headers = <String, String>{};
+    if (withJson) headers['Content-Type'] = 'application/json';
+    if (accessToken != null) headers['Authorization'] = 'Bearer $accessToken';
+    return headers;
+  }
+
+  Future<dynamic> _handleResponse(http.Response resp) async {
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+    } catch (_) {
+      decoded = resp.body;
+    }
+    if (resp.statusCode >= 200 && resp.statusCode < 300) {
+      return decoded;
+    }
+    if (decoded is Map && decoded['error'] is Map) {
+      throw ApiException(
+        resp.statusCode,
+        decoded['error']['message_en']?.toString() ?? 'Request failed',
+      );
+    }
+    throw ApiException(resp.statusCode, 'HTTP ${resp.statusCode}');
+  }
+
+  Future<Map<String, dynamic>> login(String email, String password) async {
+    final resp = await http.post(
+      Uri.parse('$baseUrl/auth/login'),
+      headers: _headers(),
+      body: jsonEncode({'email': email.trim(), 'password': password}),
+    );
+    final data = await _handleResponse(resp) as Map<String, dynamic>;
+    accessToken = data['access_token'] as String?;
+    return data;
+  }
+
+  Future<Map<String, dynamic>> registerAdvocate(Map<String, dynamic> payload) async {
+    final resp = await http.post(
+      Uri.parse('$baseUrl/auth/register'),
+      headers: _headers(),
+      body: jsonEncode(payload),
+    );
+    final data = await _handleResponse(resp) as Map<String, dynamic>;
+    accessToken = data['access_token'] as String?;
+    return data;
+  }
+
+  Future<void> logout() async {
+    if (accessToken == null) return;
+    await http.post(Uri.parse('$baseUrl/auth/logout'), headers: _headers()).catchError((_) => http.Response('', 200));
+    accessToken = null;
+  }
+
+  Future<Map<String, dynamic>> getMyAdvocateProfile() async {
+    final resp = await http.get(Uri.parse('$baseUrl/advocates/me'), headers: _headers());
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateMyProfile(Map<String, dynamic> patch) async {
+    final resp = await http.patch(
+      Uri.parse('$baseUrl/advocates/me'),
+      headers: _headers(),
+      body: jsonEncode(patch),
+    );
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> uploadDemoDocument({
+    required String docType,
+    required String filename,
+    required List<int> bytes,
+  }) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/advocates/me/documents'));
+    if (accessToken != null) {
+      req.headers['Authorization'] = 'Bearer $accessToken';
+    }
+    req.fields['document_type'] = docType;
+    req.fields['is_fictional_demo'] = 'true';
+    req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final streamed = await req.send();
+    final resp = await http.Response.fromStream(streamed);
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> getPublicElections() async {
+    final resp = await http.get(Uri.parse('$baseUrl/public/elections'), headers: _headers());
+    return await _handleResponse(resp) as List<dynamic>;
+  }
+
+  Future<List<dynamic>> getPublicCandidates() async {
+    final resp = await http.get(Uri.parse('$baseUrl/public/candidates'), headers: _headers());
+    return await _handleResponse(resp) as List<dynamic>;
+  }
+
+  Future<List<dynamic>> getPublicNotices() async {
+    final resp = await http.get(Uri.parse('$baseUrl/public/notices'), headers: _headers());
+    final data = await _handleResponse(resp) as Map<String, dynamic>;
+    return data['items'] as List<dynamic>;
+  }
+
+  Future<List<dynamic>> getMyComplaints() async {
+    final resp = await http.get(Uri.parse('$baseUrl/complaints/'), headers: _headers());
+    return await _handleResponse(resp) as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> submitComplaint(Map<String, dynamic> body) async {
+    final resp = await http.post(
+      Uri.parse('$baseUrl/complaints/'),
+      headers: _headers(),
+      body: jsonEncode(body),
+    );
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> getMyAppeals() async {
+    final resp = await http.get(Uri.parse('$baseUrl/appeals/'), headers: _headers());
+    return await _handleResponse(resp) as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> submitAppeal(Map<String, dynamic> body) async {
+    final resp = await http.post(
+      Uri.parse('$baseUrl/appeals/'),
+      headers: _headers(),
+      body: jsonEncode(body),
+    );
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> getNotifications() async {
+    final resp = await http.get(Uri.parse('$baseUrl/notifications/'), headers: _headers());
+    return await _handleResponse(resp) as List<dynamic>;
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    final resp = await http.post(Uri.parse('$baseUrl/notifications/$id/read'), headers: _headers());
+    await _handleResponse(resp);
+  }
+
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    final resp = await http.post(
+      Uri.parse('$baseUrl/auth/me/change-password'),
+      headers: _headers(),
+      body: jsonEncode({'current_password': currentPassword, 'new_password': newPassword}),
+    );
+    await _handleResponse(resp);
+  }
+
+  Future<Map<String, dynamic>> setupMfa() async {
+    final resp = await http.post(Uri.parse('$baseUrl/auth/mfa/setup'), headers: _headers());
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
+}

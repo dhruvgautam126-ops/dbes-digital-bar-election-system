@@ -1,0 +1,51 @@
+# Runtime, dependencies & local caches
+.runtime/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+npm-debug.log*
+.turbo/
+
+# Flutter / Dart
+apps/voter-mobile/.dart_tool/
+apps/voter-mobile/build/
+apps/voter-mobile/.flutter-plugins
+apps/voter-mobile/.flutter-plugins-dependencies
+apps/voter-mobile/.packages
+
+# Secrets and local environment configuration
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+
+# Local demo upload artifacts & DB backups
+backend/demo_storage/
+backend/demo_storage_test/
+backups/
+*.log
+
+# Flutter generated ephemeral files
+apps/voter-mobile/ios/Flutter/ephemeral/
+apps/voter-mobile/ios/Flutter/Generated.xcconfig
+apps/voter-mobile/android/.gradle/
+apps/voter-mobile/android/local.properties
+apps/voter-mobile/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+apps/voter-mobile/linux/flutter/ephemeral/
+apps/voter-mobile/macos/Flutter/ephemeral/
+apps/voter-mobile/windows/flutter/ephemeral/

@@ -1,0 +1,15 @@
+[project]
+name = "dbes-backend"
+version = "0.1.0"
+description = "Digital Bar Election System (DBES) FastAPI Backend - Fictional Administrative Demonstration"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning"
+]

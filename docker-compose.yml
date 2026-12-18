@@ -1,0 +1,37 @@
+# Docker Compose for reproducible DBES local development (optional alternative to native Windows portable runtime)
+# NOTE: Development/demonstration configuration only. Do not use default dev secrets in production.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: dbes-postgres-demo
+    environment:
+      POSTGRES_DB: ${DBES_POSTGRES_DB:-dbes_demo}
+      POSTGRES_USER: ${DBES_POSTGRES_USER:-dbes_app}
+      POSTGRES_PASSWORD: ${DBES_POSTGRES_PASSWORD:?Set DBES_POSTGRES_PASSWORD in .env}
+    ports:
+      - "${DBES_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - dbes_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DBES_POSTGRES_USER:-dbes_app} -d ${DBES_POSTGRES_DB:-dbes_demo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dbes-backend-demo
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${DBES_API_PORT:-8000}:8000"
+    command: >
+      sh -c "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  dbes_pgdata:

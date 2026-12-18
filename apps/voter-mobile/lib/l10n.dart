@@ -1,0 +1,50 @@
+class DbesStrings {
+  static const Map<String, Map<String, String>> _strings = {
+    'en': {
+      'appTitle': 'DBES Voter',
+      'demoBanner':
+          'DEMONSTRATION ONLY: Fictional advocate records. No live ballot casting or legal eligibility decisions by AI.',
+      'tabHome': 'Profile & Docs',
+      'tabElections': 'Elections',
+      'tabGrievance': 'Complaints & Appeals',
+      'tabSettings': 'Alerts & Settings',
+      'signInTitle': 'Advocate Sign In (Demo)',
+      'registerTitle': 'New Demo Registration',
+      'verificationStatus': 'Verification Status',
+      'eligibilityStatus': 'Eligibility Status',
+      'uploadDemoDoc': 'Submit Fictional Demo Document',
+      'submitComplaint': 'Submit Confidential Complaint',
+      'submitAppeal': 'Submit Appeal (Preserves Prior Decision)',
+      'accessibilityTitle': 'Accessibility Settings',
+      'securityTitle': 'Account Security Settings',
+      'languageLabel': 'Language / भाषा',
+      'noVotingNotice':
+          'Ballot casting is intentionally excluded from DBES demonstration scope.',
+    },
+    'hi': {
+      'appTitle': 'डीबीईएस मतदाता',
+      'demoBanner':
+          'केवल प्रदर्शन: काल्पनिक अधिवक्ता अभिलेख। कोई लाइव मतदान या एआई द्वारा विधिक निर्णय नहीं।',
+      'tabHome': 'प्रोफ़ाइल व दस्तावेज़',
+      'tabElections': 'निर्वाचन',
+      'tabGrievance': 'शिकायत व अपील',
+      'tabSettings': 'सूचना व सेटिंग्स',
+      'signInTitle': 'अधिवक्ता लॉगिन (डेमो)',
+      'registerTitle': 'नया डेमो पंजीकरण',
+      'verificationStatus': 'सत्यापन स्थिति',
+      'eligibilityStatus': 'पात्रता स्थिति',
+      'uploadDemoDoc': 'काल्पनिक डेमो दस्तावेज़ अपलोड करें',
+      'submitComplaint': 'गोपनीय शिकायत दर्ज करें',
+      'submitAppeal': 'अपील दर्ज करें (पूर्व निर्णय सुरक्षित)',
+      'accessibilityTitle': 'सुगम्यता (Accessibility) सेटिंग्स',
+      'securityTitle': 'खाता सुरक्षा सेटिंग्स',
+      'languageLabel': 'भाषा / Language',
+      'noVotingNotice':
+          'डीबीईएस प्रदर्शन दायरे में लाइव मतदान जानबूझकर शामिल नहीं है।',
+    },
+  };
+
+  static String get(String lang, String key) {
+    return _strings[lang]?[key] ?? _strings['en']?[key] ?? key;
+  }
+}

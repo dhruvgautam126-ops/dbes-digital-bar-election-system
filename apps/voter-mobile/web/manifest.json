@@ -1,0 +1,9 @@
+{
+  "name": "DBES Voter (Demo)",
+  "short_name": "DBES Voter",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0F2942",
+  "theme_color": "#0F2942",
+  "description": "Digital Bar Election System Advocate Application (Fictional Demonstration Only)"
+}

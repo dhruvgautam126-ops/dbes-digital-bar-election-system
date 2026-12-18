@@ -1,0 +1,19 @@
+{
+  "name": "dbes-monorepo",
+  "version": "0.1.0-demo",
+  "private": true,
+  "description": "Digital Bar Election System (DBES) - Institutional Election Administration Monorepo (Fictional Demonstration)",
+  "workspaces": [
+    "packages/*",
+    "apps/public-portal",
+    "apps/scrutiny-portal",
+    "apps/admin-portal"
+  ],
+  "scripts": {
+    "dev:public": "npm --workspace=@dbes/public-portal run dev",
+    "dev:scrutiny": "npm --workspace=@dbes/scrutiny-portal run dev",
+    "dev:admin": "npm --workspace=@dbes/admin-portal run dev",
+    "build:all": "npm --workspace=@dbes/public-portal run build && npm --workspace=@dbes/scrutiny-portal run build && npm --workspace=@dbes/admin-portal run build",
+    "test:web": "npm --workspace=@dbes/ui-design-system test && npm --workspace=@dbes/public-portal test && npm --workspace=@dbes/scrutiny-portal test && npm --workspace=@dbes/admin-portal test"
+  }
+}
