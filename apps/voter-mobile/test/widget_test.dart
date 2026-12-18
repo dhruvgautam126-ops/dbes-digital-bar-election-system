@@ -19,10 +19,11 @@ void main() {
     }
   });
 
-  testWidgets('DBES Voter renders demo banner, sign-in view, and EN/HI switcher', (WidgetTester tester) async {
+  testWidgets('DBES Voter renders demo banner, sign-in view, OTP tab, and EN/HI switcher', (WidgetTester tester) async {
     await tester.pumpWidget(const DbesVoterApp());
     expect(find.textContaining('DEMONSTRATION ONLY'), findsOneWidget);
-    expect(find.text('Advocate Sign In (Demo)'), findsOneWidget);
+    expect(find.text('Password Login'), findsOneWidget);
+    expect(find.text('Phone / Gmail OTP'), findsOneWidget);
 
     await tester.tap(find.text('हिन्दी'));
     await tester.pumpAndSettle();

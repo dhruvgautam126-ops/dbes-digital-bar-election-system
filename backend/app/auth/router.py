@@ -1,9 +1,10 @@
 """Authentication endpoints: registration, login throttling, MFA, sessions, recovery."""
 
 from datetime import datetime, timedelta, timezone
+import secrets
 import uuid
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Header, Request, status
 import jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.advocates.models import Advocate
 from app.auth.models import User, UserSession
 from app.auth.schemas import (
+    DemoOtpRequest,
+    DemoOtpVerifyRequest,
     LoginRequest,
     MfaVerifyRequest,
     PasswordChangeRequest,
@@ -28,12 +31,14 @@ from app.core.audit_chain import record_audit_event, record_security_event
 from app.core.exceptions import DBESError
 from app.core.rbac import AuthContext, get_current_context
 from app.core.security import (
+    constant_time_equals,
     create_access_token,
     decode_access_token,
     generate_token_pair_secret,
     generate_totp_secret,
     get_totp_provisioning_uri,
     hash_password,
+    mask_phone_number,
     sanitize_text,
     sha256_hex,
     verify_password,
@@ -177,6 +182,7 @@ def register_advocate(
 
     user = User(
         email=body.email,
+        phone_masked=mask_phone_number(body.phone_number) if body.phone_number else None,
         password_hash=hash_password(body.password),
         full_name=sanitize_text(body.full_name) or body.full_name,
         full_name_hi=sanitize_text(body.full_name_hi),
@@ -688,3 +694,205 @@ def change_password(
     )
     db.commit()
     return {"changed": True}
+
+
+def _resolve_otp_target_user(
+    db: Session,
+    *,
+    email: str | None,
+    cop_number: str | None,
+    authorization: str | None,
+) -> tuple[User, bool]:
+    """Locate target advocate user either from Bearer token or email/CoP lookup."""
+    if authorization and authorization.lower().startswith("bearer "):
+        try:
+            payload = decode_access_token(authorization.split(" ", 1)[1].strip())
+            uid = uuid.UUID(payload["sub"])
+            u = db.execute(select(User).where(User.id == uid, User.is_active.is_(True))).scalar_one_or_none()
+            if u:
+                return u, True
+        except Exception:
+            pass
+
+    user: User | None = None
+    if email:
+        user = db.execute(
+            select(User).where(User.email == email.strip().lower(), User.soft_deleted_at.is_(None))
+        ).scalar_one_or_none()
+    if not user and cop_number:
+        adv = db.execute(
+            select(Advocate).where(Advocate.cop_number == cop_number.strip())
+        ).scalar_one_or_none()
+        if adv:
+            user = db.execute(select(User).where(User.id == adv.user_id)).scalar_one_or_none()
+
+    if not user or not user.is_active:
+        raise DBESError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="advocate_account_not_found",
+            message_en="No demo advocate matched that email/Gmail or CoP reference. Please register first.",
+            message_hi="उस ईमेल/जीमेल या CoP संदर्भ से कोई डेमो अधिवक्ता खाता नहीं मिला। कृपया पहले पंजीकरण करें।",
+        )
+
+    # Never allow simulated demo OTP to bypass TOTP MFA on restricted officer/admin accounts
+    role_codes = db.execute(
+        select(Role.code)
+        .join(UserRoleAssignment, UserRoleAssignment.role_id == Role.id)
+        .where(UserRoleAssignment.user_id == user.id, UserRoleAssignment.is_active.is_(True))
+    ).scalars().all()
+    if set(role_codes) - {"advocate"}:
+        raise DBESError(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="otp_restricted_to_advocate",
+            message_en="Restricted officer/admin accounts must sign in using password and TOTP MFA.",
+            message_hi="प्रतिबंधित अधिकारी/प्रशासक खातों को पासवर्ड और TOTP MFA से लॉगिन करना आवश्यक है।",
+        )
+    return user, False
+
+
+@router.post("/otp/request")
+def request_simulated_demo_otp(
+    body: DemoOtpRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """Issue a simulated local 6-digit OTP for demo advocate verification (no real SMS sent)."""
+    if not body.email and not body.cop_number and not authorization:
+        raise DBESError(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="identifier_required",
+            message_en="Provide your demo email/Gmail or CoP reference along with the mobile number.",
+        )
+
+    user, is_authenticated = _resolve_otp_target_user(
+        db, email=body.email, cop_number=body.cop_number, authorization=authorization
+    )
+    masked_phone = mask_phone_number(body.phone_number)
+    if not is_authenticated and user.phone_masked and user.phone_masked != masked_phone:
+        raise DBESError(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="phone_mismatch",
+            message_en="Entered mobile number does not match the linked masked phone on this demo account.",
+            message_hi="दर्ज किया गया मोबाइल नंबर इस डेमो खाते से जुड़े फ़ोन से मेल नहीं खाता।",
+        )
+
+    otp_code = f"{secrets.randbelow(900000) + 100000}"
+    now = datetime.now(timezone.utc)
+    user.otp_code_hash = sha256_hex(otp_code)
+    user.otp_expires_at = now + timedelta(minutes=5)
+    user.otp_attempts = 0
+    user.otp_pending_phone = masked_phone
+
+    record_audit_event(
+        db,
+        actor_user_id=user.id,
+        actor_role_snapshot="advocate",
+        jurisdiction_id=None,
+        action="demo_otp_requested",
+        target_type="user",
+        target_id=user.id,
+        payload={"masked_phone": masked_phone, "delivery_mode": "simulated_local_demo_only"},
+        ip_address=request.client.host if request.client else None,
+        request_id=getattr(request.state, "request_id", None),
+    )
+    db.commit()
+    return {
+        "otp_sent_simulated": True,
+        "delivery_channel": "simulated_local_sms_demo",
+        "masked_phone": masked_phone,
+        "email": user.email,
+        "expires_in_seconds": 300,
+        "demo_otp_preview": otp_code,
+        "notice_en": (
+            "DEMO SIMULATION ONLY: No real SMS or Gmail message was dispatched. "
+            "Use the displayed 6-digit demo OTP to verify and access your profile."
+        ),
+        "notice_hi": (
+            "केवल डेमो सिमुलेशन: कोई वास्तविक एसएमएस या ईमेल नहीं भेजा गया है। "
+            "अपनी प्रोफ़ाइल खोलने के लिए प्रदर्शित 6-अंकीय डेमो ओटीपी दर्ज करें।"
+        ),
+    }
+
+
+@router.post("/otp/verify", response_model=TokenResponse)
+def verify_simulated_demo_otp(
+    body: DemoOtpVerifyRequest,
+    request: Request,
+    authorization: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """Verify simulated 6-digit OTP, bind masked phone, and open the advocate demo session."""
+    user, _ = _resolve_otp_target_user(
+        db, email=body.email, cop_number=body.cop_number, authorization=authorization
+    )
+    now = datetime.now(timezone.utc)
+    ip_addr = request.client.host if request.client else None
+    masked_phone = mask_phone_number(body.phone_number)
+
+    if (
+        not user.otp_code_hash
+        or not user.otp_expires_at
+        or user.otp_expires_at <= now
+        or user.otp_pending_phone != masked_phone
+    ):
+        raise DBESError(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="otp_expired_or_missing",
+            message_en="OTP has expired or was not requested for this phone number.",
+        )
+
+    if not constant_time_equals(user.otp_code_hash, sha256_hex(body.otp_code)):
+        user.otp_attempts += 1
+        if user.otp_attempts >= 5:
+            user.otp_code_hash = None
+            user.otp_expires_at = None
+            user.otp_pending_phone = None
+            record_security_event(
+                db,
+                event_type="otp_lockout_cleared",
+                severity="warning",
+                user_id=user.id,
+                ip_address=ip_addr,
+                details={"reason": "max_otp_attempts_exceeded"},
+            )
+        else:
+            record_security_event(
+                db,
+                event_type="otp_verification_failed",
+                severity="info",
+                user_id=user.id,
+                ip_address=ip_addr,
+                details={"attempts": user.otp_attempts},
+            )
+        db.commit()
+        raise DBESError(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="invalid_otp_code",
+            message_en="Invalid 6-digit OTP code.",
+            message_hi="अमान्य 6-अंकीय ओटीपी कोड।",
+        )
+
+    user.phone_masked = masked_phone
+    user.is_verified = True
+    user.otp_code_hash = None
+    user.otp_expires_at = None
+    user.otp_attempts = 0
+    user.otp_pending_phone = None
+    user.last_login_at = now
+
+    token_resp = _issue_session_tokens(db, user=user, mfa_verified=True, request=request)
+    record_audit_event(
+        db,
+        actor_user_id=user.id,
+        actor_role_snapshot="advocate",
+        jurisdiction_id=None,
+        action="demo_otp_verified",
+        target_type="user",
+        target_id=user.id,
+        payload={"masked_phone": masked_phone},
+        ip_address=ip_addr,
+        request_id=getattr(request.state, "request_id", None),
+    )
+    db.commit()
+    return token_resp

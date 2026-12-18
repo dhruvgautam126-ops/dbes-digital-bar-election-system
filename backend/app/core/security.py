@@ -121,5 +121,13 @@ def mask_enrollment_ref(enrollment_number: str) -> str:
     return f"{cleaned[:4]}****{cleaned[-3:]}"
 
 
+def mask_phone_number(phone: str) -> str:
+    """Normalize and mask a phone number keeping only the trailing 4 digits."""
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if len(digits) <= 4:
+        return "*" * len(digits)
+    return f"{'*' * (len(digits) - 4)}{digits[-4:]}"
+
+
 def constant_time_equals(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))

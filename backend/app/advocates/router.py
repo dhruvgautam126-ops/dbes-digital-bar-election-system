@@ -5,6 +5,7 @@ from pathlib import Path
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -17,7 +18,7 @@ from app.core.exceptions import DBESError
 from app.core.i18n import get_status_label
 from app.core.pagination import PageParams, build_paginated_response
 from app.core.rbac import AuthContext, enforce_jurisdiction_permission, get_current_context
-from app.core.security import sanitize_text, sha256_hex
+from app.core.security import mask_phone_number, sanitize_text, sha256_hex
 from app.database import get_db
 from app.jurisdictions.models import Jurisdiction
 
@@ -51,6 +52,7 @@ def _serialize_advocate(db: Session, adv: Advocate, include_docs: bool = True) -
         full_name=user.full_name,
         full_name_hi=user.full_name_hi,
         email=user.email,
+        phone_masked=user.phone_masked,
         primary_jurisdiction_id=jur.id,
         jurisdiction_code=jur.code,
         jurisdiction_name_en=jur.name_en,
@@ -105,6 +107,27 @@ def update_my_advocate_profile(
         raise DBESError(status_code=404, code="advocate_profile_not_found", message_en="Advocate profile not found.")
 
     changes = {}
+    if body.full_name is not None:
+        ctx.user.full_name = sanitize_text(body.full_name) or ctx.user.full_name
+        changes["full_name"] = ctx.user.full_name
+    if body.full_name_hi is not None:
+        ctx.user.full_name_hi = sanitize_text(body.full_name_hi)
+        changes["full_name_hi"] = ctx.user.full_name_hi
+    if body.email is not None:
+        cleaned_email = body.email.strip().lower()
+        if "@" not in cleaned_email or "." not in cleaned_email.split("@", 1)[-1]:
+            raise DBESError(status_code=400, code="invalid_email", message_en="Invalid email address format.")
+        taken = db.execute(
+            select(User).where(User.email == cleaned_email, User.id != ctx.user.id)
+        ).scalar_one_or_none()
+        if taken:
+            raise DBESError(status_code=409, code="email_already_registered", message_en="Email already in use.")
+        ctx.user.email = cleaned_email
+        changes["email"] = cleaned_email
+    if body.phone_number_demo is not None:
+        ctx.user.phone_masked = mask_phone_number(body.phone_number_demo)
+        changes["phone_masked"] = ctx.user.phone_masked
+
     for field in (
         "practice_city",
         "chamber_address_demo",
@@ -224,6 +247,37 @@ async def upload_fictional_demo_document(
     )
     db.commit()
     return AdvocateDocumentOut.model_validate(doc, from_attributes=True)
+
+
+@router.get("/documents/{document_id}/download")
+def download_fictional_demo_document(
+    document_id: uuid.UUID,
+    ctx: AuthContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+):
+    """Download/view an uploaded fictional demo paper (owner or jurisdiction-scoped officer only)."""
+    doc = db.execute(select(AdvocateDocument).where(AdvocateDocument.id == document_id)).scalar_one_or_none()
+    if not doc:
+        raise DBESError(status_code=404, code="document_not_found", message_en="Document not found.")
+
+    adv = db.execute(select(Advocate).where(Advocate.id == doc.advocate_id)).scalar_one()
+    if adv.user_id != ctx.user.id:
+        enforce_jurisdiction_permission(
+            ctx, db, permission="advocates:read_restricted", jurisdiction_id=doc.jurisdiction_id
+        )
+
+    settings = get_settings()
+    base_dir = Path(settings.dbes_demo_storage_dir).resolve()
+    file_path = (base_dir / str(doc.jurisdiction_id) / Path(doc.storage_key).name).resolve()
+    if base_dir not in file_path.parents or not file_path.exists():
+        raise DBESError(status_code=404, code="document_file_missing", message_en="Demo file missing from storage.")
+
+    return FileResponse(
+        path=file_path,
+        media_type=doc.mime_type,
+        filename=doc.original_filename,
+        content_disposition_type="inline",
+    )
 
 
 @router.get("/")

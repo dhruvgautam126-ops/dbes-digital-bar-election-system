@@ -8,6 +8,10 @@ from pydantic import BaseModel, Field
 
 
 class AdvocateProfileUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=200)
+    full_name_hi: str | None = Field(default=None, max_length=200)
+    email: str | None = Field(default=None, min_length=5, max_length=255)
+    phone_number_demo: str | None = Field(default=None, min_length=8, max_length=20)
     practice_city: str | None = Field(default=None, min_length=2, max_length=120)
     chamber_address_demo: str | None = Field(default=None, max_length=255)
     cop_number: str | None = Field(default=None, max_length=64)
@@ -46,6 +50,7 @@ class AdvocateOut(BaseModel):
     full_name: str
     full_name_hi: str | None
     email: str
+    phone_masked: str | None = None
     primary_jurisdiction_id: uuid.UUID
     jurisdiction_code: str
     jurisdiction_name_en: str

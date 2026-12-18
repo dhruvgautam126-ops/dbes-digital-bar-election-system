@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 
 class RegisterAdvocateRequest(BaseModel):
     email: str = Field(min_length=5, max_length=255)
+    phone_number: str | None = Field(default=None, min_length=8, max_length=20)
     password: str = Field(min_length=10, max_length=128)
     full_name: str = Field(min_length=2, max_length=200)
     full_name_hi: str | None = Field(default=None, max_length=200)
@@ -109,3 +110,16 @@ class TokenResponse(BaseModel):
     mfa_required: bool = False
     challenge_token: str | None = None
     user: UserMeOut | None = None
+
+
+class DemoOtpRequest(BaseModel):
+    email: str | None = Field(default=None, min_length=5, max_length=255)
+    cop_number: str | None = Field(default=None, min_length=3, max_length=64)
+    phone_number: str = Field(min_length=8, max_length=20, pattern=r"^[+0-9\-\s]{8,20}$")
+
+
+class DemoOtpVerifyRequest(BaseModel):
+    email: str | None = Field(default=None, min_length=5, max_length=255)
+    cop_number: str | None = Field(default=None, min_length=3, max_length=64)
+    phone_number: str = Field(min_length=8, max_length=20, pattern=r"^[+0-9\-\s]{8,20}$")
+    otp_code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")

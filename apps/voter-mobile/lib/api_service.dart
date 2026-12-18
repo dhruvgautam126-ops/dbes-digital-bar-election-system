@@ -174,4 +174,59 @@ class DbesVoterApi {
     final resp = await http.post(Uri.parse('$baseUrl/auth/mfa/setup'), headers: _headers());
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
+
+  Future<Map<String, dynamic>> requestDemoOtp({
+    String? email,
+    String? copNumber,
+    required String phoneNumber,
+  }) async {
+    final resp = await http.post(
+      Uri.parse('$baseUrl/auth/otp/request'),
+      headers: _headers(),
+      body: jsonEncode({
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (copNumber != null && copNumber.trim().isNotEmpty) 'cop_number': copNumber.trim(),
+        'phone_number': phoneNumber.trim(),
+      }),
+    );
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> verifyDemoOtp({
+    String? email,
+    String? copNumber,
+    required String phoneNumber,
+    required String otpCode,
+  }) async {
+    final resp = await http.post(
+      Uri.parse('$baseUrl/auth/otp/verify'),
+      headers: _headers(),
+      body: jsonEncode({
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (copNumber != null && copNumber.trim().isNotEmpty) 'cop_number': copNumber.trim(),
+        'phone_number': phoneNumber.trim(),
+        'otp_code': otpCode.trim(),
+      }),
+    );
+    final data = await _handleResponse(resp) as Map<String, dynamic>;
+    if (data['access_token'] != null) {
+      accessToken = data['access_token'] as String?;
+    }
+    return data;
+  }
+
+  Future<String> fetchDocumentContentPreview(String documentId) async {
+    final resp = await http.get(
+      Uri.parse('$baseUrl/advocates/documents/$documentId/download'),
+      headers: _headers(withJson: false),
+    );
+    if (resp.statusCode >= 200 && resp.statusCode < 300) {
+      try {
+        return utf8.decode(resp.bodyBytes);
+      } catch (_) {
+        return 'Binary document (${resp.bodyBytes.length} bytes) verified in DBES demo vault.';
+      }
+    }
+    throw ApiException(resp.statusCode, 'Unable to load paper (${resp.statusCode})');
+  }
 }

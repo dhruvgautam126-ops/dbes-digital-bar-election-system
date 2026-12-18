@@ -16,6 +16,8 @@ class DbesVoterApp extends StatefulWidget {
   State<DbesVoterApp> createState() => _DbesVoterAppState();
 }
 
+enum _AuthMode { password, otp, register }
+
 class _DbesVoterAppState extends State<DbesVoterApp> {
   late final DbesVoterApi _api = widget.apiOverride ?? DbesVoterApi();
   String _lang = 'en';
@@ -25,9 +27,10 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
 
   bool _isAuthenticated = false;
   int _tabIndex = 0;
-  bool _showRegister = false;
+  _AuthMode _authMode = _AuthMode.password;
   bool _loading = false;
   String? _statusMessage;
+  String? _simulatedOtpPreview;
 
   Map<String, dynamic>? _advocate;
   List<dynamic> _elections = [];
@@ -38,17 +41,25 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
   List<dynamic> _notifications = [];
   String? _mfaSecretPreview;
 
-  // Login & registration controllers
+  // Login, OTP & registration controllers
   final _loginEmailCtrl = TextEditingController();
   final _loginPassCtrl = TextEditingController();
+  final _otpEmailCtrl = TextEditingController();
+  final _otpCopCtrl = TextEditingController();
+  final _otpPhoneCtrl = TextEditingController();
+  final _otpCodeCtrl = TextEditingController();
   final _regNameCtrl = TextEditingController();
   final _regEmailCtrl = TextEditingController();
+  final _regPhoneCtrl = TextEditingController();
   final _regPassCtrl = TextEditingController();
   final _regEnrollCtrl = TextEditingController();
   final _regCityCtrl = TextEditingController(text: 'Ghaziabad');
   String _regJur = 'GBA';
 
   // Edit profile controllers
+  final _editNameCtrl = TextEditingController();
+  final _editEmailCtrl = TextEditingController();
+  final _editPhoneCtrl = TextEditingController();
   final _editCityCtrl = TextEditingController();
   final _editChamberCtrl = TextEditingController();
   final _editCopCtrl = TextEditingController();
@@ -98,6 +109,8 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
       ]);
       if (!mounted) return;
       final adv = results[0] as Map<String, dynamic>;
+      _editNameCtrl.text = adv['full_name']?.toString() ?? '';
+      _editEmailCtrl.text = adv['email']?.toString() ?? '';
       _editCityCtrl.text = adv['practice_city']?.toString() ?? '';
       _editChamberCtrl.text = adv['chamber_address_demo']?.toString() ?? '';
       _editCopCtrl.text = adv['cop_number']?.toString() ?? '';
@@ -135,6 +148,90 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
     }
   }
 
+  Future<void> _handleRequestOtp({bool fromProfile = false}) async {
+    setState(() {
+      _loading = true;
+      _statusMessage = null;
+    });
+    try {
+      final phone = fromProfile ? _editPhoneCtrl.text : _otpPhoneCtrl.text;
+      final res = await _api.requestDemoOtp(
+        email: fromProfile ? _editEmailCtrl.text : _otpEmailCtrl.text,
+        copNumber: fromProfile ? _editCopCtrl.text : _otpCopCtrl.text,
+        phoneNumber: phone,
+      );
+      setState(() {
+        _simulatedOtpPreview = res['demo_otp_preview']?.toString();
+        _statusMessage =
+            'Simulated Local Demo OTP generated (no real SMS sent): $_simulatedOtpPreview';
+      });
+    } catch (e) {
+      setState(() => _statusMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleVerifyOtp({bool fromProfile = false}) async {
+    setState(() {
+      _loading = true;
+      _statusMessage = null;
+    });
+    try {
+      final phone = fromProfile ? _editPhoneCtrl.text : _otpPhoneCtrl.text;
+      await _api.verifyDemoOtp(
+        email: fromProfile ? _editEmailCtrl.text : _otpEmailCtrl.text,
+        copNumber: fromProfile ? _editCopCtrl.text : _otpCopCtrl.text,
+        phoneNumber: phone,
+        otpCode: _otpCodeCtrl.text,
+      );
+      _otpCodeCtrl.clear();
+      setState(() {
+        _isAuthenticated = true;
+        _simulatedOtpPreview = null;
+        _statusMessage = 'OTP verified — profile and demo paper vault unlocked.';
+      });
+      await _loadAuthenticatedData();
+    } catch (e) {
+      setState(() => _statusMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleViewPaper(Map<String, dynamic> doc) async {
+    try {
+      final preview = await _api.fetchDocumentContentPreview(doc['id'].toString());
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('${doc['document_type']} (${doc['original_filename']})'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Status: ${doc['review_status']} | Fictional Demo Only',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text('SHA-256: ${doc['sha256_checksum']}',
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 10)),
+                const Divider(height: 16),
+                SelectableText(preview, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Close')),
+          ],
+        ),
+      );
+    } catch (e) {
+      setState(() => _statusMessage = e.toString());
+    }
+  }
+
   Future<void> _handleRegister() async {
     setState(() {
       _loading = true;
@@ -143,6 +240,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
     try {
       await _api.registerAdvocate({
         'email': _regEmailCtrl.text.trim(),
+        if (_regPhoneCtrl.text.trim().isNotEmpty) 'phone_number': _regPhoneCtrl.text.trim(),
         'password': _regPassCtrl.text,
         'full_name': _regNameCtrl.text.trim(),
         'jurisdiction_code': _regJur,
@@ -326,16 +424,17 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SegmentedButton<bool>(
+                  SegmentedButton<_AuthMode>(
                     segments: [
-                      ButtonSegment(value: false, label: Text(DbesStrings.get(_lang, 'signInTitle'))),
-                      ButtonSegment(value: true, label: Text(DbesStrings.get(_lang, 'registerTitle'))),
+                      ButtonSegment(value: _AuthMode.password, label: Text(DbesStrings.get(_lang, 'signInTitle'))),
+                      ButtonSegment(value: _AuthMode.otp, label: Text(DbesStrings.get(_lang, 'otpSignInTitle'))),
+                      ButtonSegment(value: _AuthMode.register, label: Text(DbesStrings.get(_lang, 'registerTitle'))),
                     ],
-                    selected: {_showRegister},
-                    onSelectionChanged: (s) => setState(() => _showRegister = s.first),
+                    selected: {_authMode},
+                    onSelectionChanged: (s) => setState(() => _authMode = s.first),
                   ),
                   const SizedBox(height: 16),
-                  if (!_showRegister) ...[
+                  if (_authMode == _AuthMode.password) ...[
                     TextField(
                       controller: _loginEmailCtrl,
                       decoration: const InputDecoration(
@@ -364,6 +463,75 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                       'Local demo advocate credentials are generated in D:\\DBES\\.runtime\\LOCAL_DEMO_CREDENTIALS.txt',
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     ),
+                  ] else if (_authMode == _AuthMode.otp) ...[
+                    const Text(
+                      'Enter your demo Gmail/Email (or CoP Ref) and Mobile Number to simulate local OTP access (no real SMS sent).',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _otpEmailCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Email / Gmail (Demo)',
+                        hintText: 'advocate.arjun@dbes.demo',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _otpCopCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'CoP Reference (Optional)',
+                        hintText: 'COP/DEMO/2014/101',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _otpPhoneCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Mobile Number (Demo)',
+                        hintText: '+91-90000-11001',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => _handleRequestOtp(),
+                      style: FilledButton.styleFrom(backgroundColor: DbesTheme.navyPrimary),
+                      child: Text(DbesStrings.get(_lang, 'sendDemoOtp')),
+                    ),
+                    if (_simulatedOtpPreview != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          border: Border.all(color: const Color(0xFF047857)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Simulated Demo OTP (No Real SMS Sent): $_simulatedOtpPreview',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF065F46)),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _otpCodeCtrl,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        decoration: const InputDecoration(
+                          labelText: 'Enter 6-Digit OTP',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        onPressed: () => _handleVerifyOtp(),
+                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF047857)),
+                        child: Text(DbesStrings.get(_lang, 'verifyDemoOtp')),
+                      ),
+                    ],
                   ] else ...[
                     DropdownButtonFormField<String>(
                       initialValue: _regJur,
@@ -382,7 +550,16 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                     const SizedBox(height: 10),
                     TextField(
                       controller: _regEmailCtrl,
-                      decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: 'Email / Gmail (Demo)', border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _regPhoneCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Mobile Number (Demo, Optional)',
+                        hintText: '+91-90000-11099',
+                        border: OutlineInputBorder(),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -457,6 +634,11 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                   '${adv['jurisdiction_code']} • Enrollment: ${adv['bar_enrollment_number']} • CoP: ${adv['cop_number'] ?? 'Pending'}',
                   style: const TextStyle(fontSize: 12),
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  'Email: ${adv['email']} • Phone: ${adv['phone_masked'] ?? 'Not linked yet'}',
+                  style: const TextStyle(fontSize: 12),
+                ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 10,
@@ -502,24 +684,65 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
               children: [
                 const Text('Edit Advocate Profile (Demo)', style: TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
+                TextField(controller: _editNameCtrl, decoration: const InputDecoration(labelText: 'Full Name (Demo)', border: OutlineInputBorder())),
+                const SizedBox(height: 8),
+                TextField(controller: _editEmailCtrl, decoration: const InputDecoration(labelText: 'Email / Gmail (Demo)', border: OutlineInputBorder())),
+                const SizedBox(height: 8),
+                TextField(controller: _editPhoneCtrl, decoration: const InputDecoration(labelText: 'Mobile Number (Demo, e.g. +91-90000-11001)', border: OutlineInputBorder())),
+                const SizedBox(height: 8),
                 TextField(controller: _editCityCtrl, decoration: const InputDecoration(labelText: 'Practice City', border: OutlineInputBorder())),
                 const SizedBox(height: 8),
                 TextField(controller: _editChamberCtrl, decoration: const InputDecoration(labelText: 'Chamber Address (Demo)', border: OutlineInputBorder())),
                 const SizedBox(height: 8),
                 TextField(controller: _editCopCtrl, decoration: const InputDecoration(labelText: 'CoP Reference (Demo)', border: OutlineInputBorder())),
                 const SizedBox(height: 10),
-                FilledButton(
-                  onPressed: () async {
-                    await _api.updateMyProfile({
-                      'practice_city': _editCityCtrl.text,
-                      'chamber_address_demo': _editChamberCtrl.text,
-                      'cop_number': _editCopCtrl.text,
-                    });
-                    setState(() => _statusMessage = 'Profile updated.');
-                    await _loadAuthenticatedData();
-                  },
-                  child: const Text('Save Profile Changes'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      onPressed: () async {
+                        await _api.updateMyProfile({
+                          'full_name': _editNameCtrl.text,
+                          'email': _editEmailCtrl.text,
+                          if (_editPhoneCtrl.text.trim().isNotEmpty) 'phone_number_demo': _editPhoneCtrl.text.trim(),
+                          'practice_city': _editCityCtrl.text,
+                          'chamber_address_demo': _editChamberCtrl.text,
+                          'cop_number': _editCopCtrl.text,
+                        });
+                        setState(() => _statusMessage = 'Profile & contact information updated.');
+                        await _loadAuthenticatedData();
+                      },
+                      child: const Text('Save Profile Changes'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => _handleRequestOtp(fromProfile: true),
+                      child: const Text('Verify Mobile via Demo OTP'),
+                    ),
+                  ],
                 ),
+                if (_simulatedOtpPreview != null) ...[
+                  const SizedBox(height: 10),
+                  Text('Simulated OTP: $_simulatedOtpPreview (no real SMS sent)',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _otpCodeCtrl,
+                          maxLength: 6,
+                          decoration: const InputDecoration(labelText: 'Enter 6-digit OTP', border: OutlineInputBorder()),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => _handleVerifyOtp(fromProfile: true),
+                        child: const Text('OK'),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -551,12 +774,17 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                   label: const Text('Upload Sample Fictional Document'),
                 ),
                 const Divider(height: 24),
-                Text('Submitted Demo Documents (${docs.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                Text('${DbesStrings.get(_lang, 'myPapersTitle')} (${docs.length})',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 ...docs.map((d) => ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text('${d['document_type']} (${d['original_filename']})'),
                       subtitle: Text('Review: ${d['review_status']}'),
+                      trailing: OutlinedButton(
+                        onPressed: () => _handleViewPaper(Map<String, dynamic>.from(d as Map)),
+                        child: Text(DbesStrings.get(_lang, 'viewPaper')),
+                      ),
                     )),
               ],
             ),
