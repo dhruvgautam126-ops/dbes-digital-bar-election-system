@@ -9,9 +9,11 @@ import os
 from pathlib import Path
 import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import time
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ROOT / ".runtime"
@@ -175,9 +177,64 @@ def cmd_backup_db(verify_restore: bool = False) -> None:
         print(f"Restore verification PASSED (audit_events rows restored: {res.stdout.strip()})")
 
 
+def _is_port_open(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def cmd_status() -> None:
+    services = [
+        ("PostgreSQL 17", 55432, None),
+        ("FastAPI Backend", 8000, "http://127.0.0.1:8000/api/v1/health/ready"),
+        ("DBES Public", 3001, "http://127.0.0.1:3001"),
+        ("DBES Scrutiny", 3002, "http://127.0.0.1:3002"),
+        ("DBES Audit & Admin", 3003, "http://127.0.0.1:3003"),
+        ("DBES Voter (Web)", 3004, "http://127.0.0.1:3004"),
+    ]
+    for name, port, url in services:
+        up = _is_port_open(port)
+        detail = "LISTENING" if up else "STOPPED"
+        if up and url:
+            try:
+                with urllib.request.urlopen(url, timeout=2) as r:
+                    detail = f"HTTP {r.status}"
+            except Exception as exc:
+                detail = f"PORT OPEN ({exc})"
+        print(f"{name:22s} | 127.0.0.1:{port:<5d} | {detail}")
+
+
+def cmd_start_all() -> None:
+    cmd_start_db()
+    python_exe = str(ROOT / ".venv" / "Scripts" / "python.exe")
+    uvicorn_exe = str(ROOT / ".venv" / "Scripts" / "uvicorn.exe")
+    log_dir = RUNTIME / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    pids_file = RUNTIME / "service_pids.txt"
+
+    specs = [
+        ("backend", 8000, [uvicorn_exe, "app.main:app", "--host", "127.0.0.1", "--port", "8000"], ROOT / "backend"),
+        ("public", 3001, ["npm.cmd", "--workspace=@dbes/public-portal", "run", "start"], ROOT),
+        ("scrutiny", 3002, ["npm.cmd", "--workspace=@dbes/scrutiny-portal", "run", "start"], ROOT),
+        ("admin", 3003, ["npm.cmd", "--workspace=@dbes/admin-portal", "run", "start"], ROOT),
+        ("voter", 3004, [python_exe, "-m", "http.server", "3004", "--bind", "127.0.0.1", "--directory", str(ROOT / "apps" / "voter-mobile" / "build" / "web")], ROOT),
+    ]
+    started = []
+    for name, port, cmd, cwd in specs:
+        if _is_port_open(port):
+            print(f"{name} already listening on port {port} (skipping).")
+            continue
+        log_f = open(log_dir / f"{name}.log", "w", encoding="utf-8")
+        proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=log_f, stderr=subprocess.STDOUT)
+        started.append(f"{name}={proc.pid}")
+        print(f"Started {name} on port {port} (PID {proc.pid})")
+    if started:
+        pids_file.write_text("\n".join(started) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["setup-env", "start-db", "stop-db", "backup-db"])
+    parser.add_argument("action", choices=["setup-env", "start-db", "stop-db", "backup-db", "status", "start-all"])
     parser.add_argument("--verify-restore", action="store_true")
     args = parser.parse_args()
     if args.action == "setup-env":
@@ -188,3 +245,7 @@ if __name__ == "__main__":
         cmd_stop_db()
     elif args.action == "backup-db":
         cmd_backup_db(verify_restore=args.verify_restore)
+    elif args.action == "status":
+        cmd_status()
+    elif args.action == "start-all":
+        cmd_start_all()
