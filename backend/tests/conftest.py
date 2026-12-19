@@ -21,13 +21,16 @@ if _ENV_PATH.exists():
             _k, _v = _line.split("=", 1)
             _ENV_VARS[_k.strip()] = _v.strip().strip('"')
 
-_PG_USER = _ENV_VARS.get("DBES_POSTGRES_USER", "dbes_app")
-_PG_PASS = _ENV_VARS.get("DBES_POSTGRES_PASSWORD", "")
-_PG_HOST = _ENV_VARS.get("DBES_POSTGRES_HOST", "127.0.0.1")
-_PG_PORT = _ENV_VARS.get("DBES_POSTGRES_PORT", "55432")
-_PG_DB = _ENV_VARS.get("DBES_POSTGRES_DB", "dbes_demo")
+_PG_USER = os.environ.get("DBES_POSTGRES_USER") or _ENV_VARS.get("DBES_POSTGRES_USER", "dbes_app")
+_PG_PASS = os.environ.get("DBES_POSTGRES_PASSWORD") or _ENV_VARS.get("DBES_POSTGRES_PASSWORD", "")
+_PG_HOST = os.environ.get("DBES_POSTGRES_HOST") or _ENV_VARS.get("DBES_POSTGRES_HOST", "127.0.0.1")
+_PG_PORT = os.environ.get("DBES_POSTGRES_PORT") or _ENV_VARS.get("DBES_POSTGRES_PORT", "55432")
+_PG_DB = os.environ.get("DBES_POSTGRES_DB") or _ENV_VARS.get("DBES_POSTGRES_DB", "dbes_demo")
 
-TEST_DATABASE_URL = f"postgresql+psycopg://{_PG_USER}:{_PG_PASS}@{_PG_HOST}:{_PG_PORT}/{_PG_DB}_test"
+TEST_DATABASE_URL = (
+    os.environ.get("DBES_DATABASE_URL")
+    or f"postgresql+psycopg://{_PG_USER}:{_PG_PASS}@{_PG_HOST}:{_PG_PORT}/{_PG_DB}_test"
+)
 TEST_VOTER_PW = f"TestVoter#{secrets.token_hex(4)}"
 TEST_OFFICER_PW = f"TestOfficer#{secrets.token_hex(4)}"
 TEST_ADMIN_PW = f"TestAdmin#{secrets.token_hex(4)}"
