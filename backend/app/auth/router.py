@@ -6,7 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Header, Request, status
 import jwt
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.advocates.models import Advocate
@@ -701,9 +701,10 @@ def _resolve_otp_target_user(
     *,
     email: str | None,
     cop_number: str | None,
+    phone_number: str | None,
     authorization: str | None,
 ) -> tuple[User, bool]:
-    """Locate target advocate user either from Bearer token or email/CoP lookup."""
+    """Locate target advocate user from Bearer token, email/Gmail, CoP/enrollment ref, or unique phone."""
     if authorization and authorization.lower().startswith("bearer "):
         try:
             payload = decode_access_token(authorization.split(" ", 1)[1].strip())
@@ -720,18 +721,39 @@ def _resolve_otp_target_user(
             select(User).where(User.email == email.strip().lower(), User.soft_deleted_at.is_(None))
         ).scalar_one_or_none()
     if not user and cop_number:
+        ref = cop_number.strip()
         adv = db.execute(
-            select(Advocate).where(Advocate.cop_number == cop_number.strip())
+            select(Advocate).where(or_(Advocate.cop_number == ref, Advocate.bar_enrollment_number == ref))
         ).scalar_one_or_none()
         if adv:
             user = db.execute(select(User).where(User.id == adv.user_id)).scalar_one_or_none()
+    if not user and not email and not cop_number and phone_number:
+        masked = mask_phone_number(phone_number)
+        candidates = db.execute(
+            select(User)
+            .join(Advocate, Advocate.user_id == User.id)
+            .where(
+                or_(User.phone_masked == masked, User.otp_pending_phone == masked),
+                User.is_active.is_(True),
+                User.soft_deleted_at.is_(None),
+            )
+        ).scalars().all()
+        if len(candidates) == 1:
+            user = candidates[0]
+        elif len(candidates) > 1:
+            raise DBESError(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                code="ambiguous_phone_lookup",
+                message_en="Multiple demo profiles share those trailing 4 phone digits; enter your Gmail or CoP reference as well.",
+                message_hi="एक से अधिक डेमो प्रोफ़ाइल के अंतिम 4 अंक समान हैं; कृपया ईमेल या CoP संदर्भ भी दर्ज करें।",
+            )
 
     if not user or not user.is_active:
         raise DBESError(
             status_code=status.HTTP_404_NOT_FOUND,
             code="advocate_account_not_found",
-            message_en="No demo advocate matched that email/Gmail or CoP reference. Please register first.",
-            message_hi="उस ईमेल/जीमेल या CoP संदर्भ से कोई डेमो अधिवक्ता खाता नहीं मिला। कृपया पहले पंजीकरण करें।",
+            message_en="No demo advocate matched that email/Gmail, CoP/enrollment ref, or mobile number. Please register first.",
+            message_hi="उस ईमेल/जीमेल, CoP संदर्भ या मोबाइल नंबर से कोई डेमो अधिवक्ता खाता नहीं मिला। कृपया पहले पंजीकरण करें।",
         )
 
     # Never allow simulated demo OTP to bypass TOTP MFA on restricted officer/admin accounts
@@ -758,15 +780,19 @@ def request_simulated_demo_otp(
     db: Session = Depends(get_db),
 ):
     """Issue a simulated local 6-digit OTP for demo advocate verification (no real SMS sent)."""
-    if not body.email and not body.cop_number and not authorization:
+    if not body.email and not body.cop_number and not body.phone_number and not authorization:
         raise DBESError(
             status_code=status.HTTP_400_BAD_REQUEST,
             code="identifier_required",
-            message_en="Provide your demo email/Gmail or CoP reference along with the mobile number.",
+            message_en="Provide your demo mobile number, email/Gmail, or CoP reference.",
         )
 
     user, is_authenticated = _resolve_otp_target_user(
-        db, email=body.email, cop_number=body.cop_number, authorization=authorization
+        db,
+        email=body.email,
+        cop_number=body.cop_number,
+        phone_number=body.phone_number,
+        authorization=authorization,
     )
     masked_phone = mask_phone_number(body.phone_number)
     if not is_authenticated and user.phone_masked and user.phone_masked != masked_phone:
@@ -824,7 +850,11 @@ def verify_simulated_demo_otp(
 ):
     """Verify simulated 6-digit OTP, bind masked phone, and open the advocate demo session."""
     user, _ = _resolve_otp_target_user(
-        db, email=body.email, cop_number=body.cop_number, authorization=authorization
+        db,
+        email=body.email,
+        cop_number=body.cop_number,
+        phone_number=body.phone_number,
+        authorization=authorization,
     )
     now = datetime.now(timezone.utc)
     ip_addr = request.client.host if request.client else None

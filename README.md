@@ -1,98 +1,152 @@
 # Digital Bar Election System (DBES)
 
+[![FastAPI Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20PostgreSQL%2017-0F2942)](#technology-stack)
+[![Next.js Portals](https://img.shields.io/badge/Web%20Portals-Next.js%2016%20%7C%20TypeScript-1E3A5F)](#four-integrated-applications)
+[![Flutter Voter](https://img.shields.io/badge/Mobile-Flutter%20Android%20APK%20%2B%20Web-047857)](#android-apk--wi-fi-lan-multi-device-testing)
+[![Bilingual](https://img.shields.io/badge/Languages-English%20%7C%20%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80-D97706)](#four-integrated-applications)
+
 > [!IMPORTANT]
-> **EXPERIMENTAL DEMONSTRATION & INSTITUTIONAL PROPOSAL ONLY**
-> This repository contains fictional demonstration data and simulated election administration workflows. It **does NOT** implement live ballot casting, online voting, or legally binding election results. Real deployment requires formal approval from the competent bar/election authority, legal review of applicable rules, independent cybersecurity & privacy assessments, and approved government-controlled hosting.
+> **EXPERIMENTAL DEMONSTRATION & INSTITUTIONAL SOFTWARE PROPOSAL ONLY**
+> This repository contains fictional demonstration records and simulated election-administration workflows. It **does NOT** implement live ballot casting, online voting, real Bar Council databases, SMS/Gmail gateways, or legally binding election results. Real institutional deployment requires formal authorization from the competent election authority, legal review of applicable election rules, independent cybersecurity/privacy assessments (STQC/CERT-In VAPT & DPIA), and approved government-controlled hosting (NIC / MeghRaj).
+
+---
 
 ## Overview
 
-The **Digital Bar Election System (DBES)** is a unified, bilingual (**English / हिन्दी**) digital election administration and public transparency platform designed for two distinct, strictly isolated bar jurisdictions in Uttar Pradesh, India:
+The **Digital Bar Election System (DBES)** is a unified, bilingual (**English / हिन्दी**) election administration, advocate verification, scrutiny, oversight, and public transparency platform designed for two strictly isolated jurisdictions in Uttar Pradesh, India:
 
-1. **Ghaziabad Bar Association (GBA)** — District Bar Association jurisdiction
-2. **Bar Council of Uttar Pradesh (BCUP)** — State Bar Council jurisdiction
+1. **Ghaziabad Bar Association (`GBA`)** — District Bar Association ruleset & roster
+2. **Bar Council of Uttar Pradesh (`BCUP`)** — State Bar Council ruleset & roster
 
-DBES separates **election administration** from **ballot casting** and models the complete pre-poll, scrutiny, grievance, and post-poll reconciliation/certification governance workflow with strict human-in-the-loop accountability, separation of duties, and tamper-evident audit logging.
+DBES deliberately separates **election administration** from **ballot casting**. All four applications share a single FastAPI + PostgreSQL 17 backend with live background synchronization (`12s` auto-sync + manual **Live Sync** controls) so advocate registrations, profile updates, uploaded fictional papers, human scrutiny determinations, official notices, complaints, and certified demo result updates propagate consistently across every open portal and Android device.
+
+---
 
 ## Four Integrated Applications
 
-| Application | Stack | Local Port | Target Users | Core Purpose |
+| # | Application | Directory | Technology | Local / LAN Port | Primary Purpose |
+| --- | --- | --- | --- | --- | --- |
+| **1** | **DBES Voter** | `apps/voter-mobile` | Flutter / Dart (Android APK, iOS, Web) | `:3004` + APK | Advocate registration, profile & contact editing, **simulated local Phone/Gmail/CoP/Enrollment OTP sign-in**, fictional Paper Vault viewer, 6-state status badges, candidate nomination filing, notices/calendar/candidates, confidential complaints & appeals, notification centre, EN/HI switch, high-contrast & font-scale accessibility, TOTP MFA & password security, editable Server URL |
+| **2** | **DBES Public** | `apps/public-portal` | Next.js 16 / React 19 / Tailwind CSS | `:3001` | Public transparency portal: bilingual election schedules, searchable candidate directory, ruleset-gated authorized voter roll (`GBA` masked extract vs `BCUP` restricted aggregate count), aggregate turnout demo, certified result showcase, official downloadable notices |
+| **3** | **DBES Scrutiny** | `apps/scrutiny-portal` | Next.js 16 / React 19 / Tailwind CSS | `:3002` | MFA-restricted scrutiny workbench: enrollment lookup, advisory discrepancy checks (`can_auto_reject = false`), document SHA-256 verification, human eligibility decisions with mandatory reason, nomination acceptance/rejection, objection & appeal review preserving prior snapshots, CSV/PDF reports |
+| **4** | **DBES Audit & Admin** | `apps/admin-portal` | Next.js 16 / React 19 / Tailwind CSS | `:3003` | MFA-restricted oversight console: PostgreSQL health & backup status, jurisdiction-scoped RBAC & officer management, election/notice administration, confidential complaint oversight, **dual-officer correction requests** (separation of duties), reconciliation & result certification workflow, tamper-evident **SHA-256 hash-chained audit log verifier**, CSV/PDF audit exports |
+
+### Six Mandatory Advocate Status Labels (EN / HI)
+- **Submitted** (`प्रस्तुत`)
+- **Under Review** (`समीक्षाधीन`)
+- **Verified** (`सत्यापित`)
+- **Rejected** (`अस्वीकृत`)
+- **Additional Information Required** (`अतिरिक्त जानकारी आवश्यक`)
+- **Appeal Pending** (`अपील लंबित`)
+
+---
+
+## Visual Walkthrough (Verified Demonstration Screenshots)
+
+| DBES Public (EN) | DBES Public (HI) | DBES Scrutiny Workbench | DBES Admin & Audit Chain | DBES Voter (Mobile) |
 | --- | --- | --- | --- | --- |
-| **1. DBES Voter** (`apps/voter-mobile`) | Flutter / Dart (Android, iOS, Web) | `3004` (Web demo) | Advocates (Fictional demo profiles) | Registration, profile & enrollment view, fictional document upload, verification & eligibility tracking, notices, calendar, candidates, complaints, appeals, notifications, EN/HI, accessibility |
-| **2. DBES Public** (`apps/public-portal`) | Next.js / TypeScript / Tailwind | `3001` | Public, Advocates, Media | Bilingual notices, schedules, candidate directory & profiles, privacy-filtered authorized voter roll, aggregate turnout demo, certified result publication workflow, historical archive |
-| **3. DBES Scrutiny** (`apps/scrutiny-portal`) | Next.js / TypeScript / Tailwind | `3002` | Authorized Scrutiny Officers | Restricted verification workspace: enrollment ref matching, document checklist, automated discrepancy/duplicate flags (never auto-rejecting!), human eligibility determinations, objections, appeals, exportable scrutiny reports |
-| **4. DBES Audit & Admin** (`apps/admin-portal`) | Next.js / TypeScript / Tailwind | `3003` | Election Administrators & Auditors | Jurisdiction-scoped RBAC, election & ruleset configuration, officer management, complaint oversight, hash-chained audit log viewer, security monitoring, dual-officer correction requests, recount/reconciliation & result certification workflow |
+| ![Public Home EN](screenshots/01_public_home_en.png) | ![Public Home HI](screenshots/02_public_home_hi.png) | ![Scrutiny Review](screenshots/08_scrutiny_advocate_review.png) | ![Admin Audit Chain](screenshots/12_admin_audit_chain.png) | ![Voter Profile Mobile](screenshots/14_voter_profile_mobile.png) |
 
-## Technology Stack & Runtime Notes
+---
 
-- **Backend**: FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PostgreSQL 17, Argon2id (`argon2-cffi`), JWT + stateful session registry, TOTP MFA (`PyOTP`), Pytest.
-- **Python Runtime Note**: Developed and verified on Python 3.14.8 (compatible with Python 3.12+ requirements in `pyproject.toml`; documented in `documentation/KNOWN_LIMITATIONS.md`).
-- **Database**: Portable local PostgreSQL 17.12 (`D:\DBES\.runtime\pgsql`) initialized on port `55432` to run cleanly on Windows without requiring Docker or administrative service installation.
-- **Web Portals**: Next.js (App Router), TypeScript, React, Tailwind CSS, shared `@dbes/ui-design-system`.
-- **Mobile Application**: Flutter 3.50.3 / Dart (Android, iOS, Web target).
+## Technology Stack
+
+- **Backend**: Python 3.12+ (verified on Python 3.14.8), FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PostgreSQL 17, Argon2id (`argon2-cffi`), JWT + stateful `user_sessions`, TOTP MFA (`PyOTP`), ReportLab (PDF exports), Pytest.
+- **Database**: PostgreSQL 17 (`29` normalized tables with UUID PKs, check/unique constraints, `BEFORE UPDATE OR DELETE` trigger `trg_audit_events_immutable` on `audit_events`).
+- **Web Portals & Design System**: Monorepo npm workspaces (`@dbes/ui-design-system`, `public-portal`, `scrutiny-portal`, `admin-portal`) on Next.js 16, TypeScript, React 19, Tailwind CSS v4.
+- **Mobile & Web Voter App**: Flutter 3.50.3 / Dart (`apps/voter-mobile`) building both Web (`build/web`) and universal multi-ABI release Android APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `minSdkVersion: 24`).
+
+---
 
 ## Quick Start (Windows PowerShell / Command Prompt)
 
-See [documentation/PROJECT_OVERVIEW.md](documentation/PROJECT_OVERVIEW.md) and [documentation/DEVELOPMENT_ROADMAP.md](documentation/DEVELOPMENT_ROADMAP.md) for detailed architecture and setup instructions.
-
+### 1. Localhost Startup (Single Machine)
 ```powershell
 cd D:\DBES
+# Initialize .env and start PostgreSQL + all 4 DBES apps on 127.0.0.1
 D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py setup-env
-# Start local portable PostgreSQL 17.12 on 127.0.0.1:55432
-D:\DBES\.runtime\pgsql\bin\postgres.exe -D D:\DBES\.runtime\pgdata -p 55432 -h 127.0.0.1
+D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py start-all
+D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py status
 ```
 
-In a new terminal window:
-
+First-time database migration & fictional seed (already executed in preconfigured runtime):
 ```powershell
 cd D:\DBES\backend
 D:\DBES\.venv\Scripts\alembic.exe upgrade head
 D:\DBES\.venv\Scripts\python.exe -m app.seed
-D:\DBES\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Start the web portals & Flutter Voter web demo (or use `scripts\dbes_ctl.py` for one-command start & LAN server mode):
+> Demo passwords & TOTP secrets are generated locally into `D:\DBES\.runtime\LOCAL_DEMO_CREDENTIALS.txt` (gitignored and never committed).
+
+### 2. Android APK & Wi-Fi LAN Multi-Device Testing
+Run your laptop as a Wi-Fi LAN demo server (`0.0.0.0`) so Android phones on the same Wi-Fi network interact live with the portals open on your laptop:
 
 ```powershell
 cd D:\DBES
-# Option A: One-command localhost startup
-D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py start-all
-
-# Option B: Laptop Wi-Fi LAN Server Mode (for phone APKs & LAN browsers on same Wi-Fi)
+# Start PostgreSQL (127.0.0.1) + Backend (0.0.0.0:8000) + all 4 apps (0.0.0.0:3001..3004)
 D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py start-lan
 
-# Build release Android APK targeting detected Laptop LAN IP
+# Build universal release Android APK pointing to detected Laptop Wi-Fi IP
 D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py build-apk
+# Output: D:\DBES\releases\dbes-voter-demo.apk (+ .sha256 checksum)
 ```
 
-Manual localhost commands:
+> [!NOTE]
+> - **In-App Server Override**: In DBES Voter, you can change and verify **Laptop Backend Server URL** (`http://<YOUR_LAN_IP>:8000/api/v1`) directly on the sign-in or settings screen without rebuilding the APK.
+> - **Windows Firewall**: If a phone on the same Wi-Fi cannot connect to `http://<LAN_IP>:8000`, run once in **PowerShell as Administrator**:
+>   `New-NetFirewallRule -DisplayName "DBES LAN Demo" -Direction Inbound -Protocol TCP -LocalPort 8000,3001-3004 -Action Allow`
+> - **CI APK Downloads**: GitHub Actions (`.github/workflows/ci.yml`) automatically runs backend/web/Flutter tests and uploads `dbes-voter-demo-apk` on every push.
 
-```powershell
-cd D:\DBES
-npm.cmd --workspace=@dbes/public-portal run start    # http://127.0.0.1:3001
-npm.cmd --workspace=@dbes/scrutiny-portal run start  # http://127.0.0.1:3002
-npm.cmd --workspace=@dbes/admin-portal run start     # http://127.0.0.1:3003
-D:\DBES\.venv\Scripts\python.exe -m http.server 3004 --bind 127.0.0.1 --directory apps\voter-mobile\build\web
+---
+
+## Security & Governance Architecture
+
+- **Backend Jurisdiction Isolation**: Every protected route enforces `enforce_jurisdiction_permission(...)`; a `GBA` officer receives `403 Forbidden` when requesting `BCUP` records and vice versa.
+- **No Auto-Rejection / Human-in-the-Loop**: `compute_advisory_flags()` attaches non-binding hints (`can_auto_reject = false`); final eligibility & nomination outcomes require an authenticated officer, documented reason, and audit trail.
+- **Immutable Audit Chain & Dual Control**: `audit_events` maintains a SHA-256 hash chain enforced by PostgreSQL `BEFORE UPDATE OR DELETE` trigger. Correction requests enforce separation of duties (`requesting_officer != approving_officer`) and preserve `previous_value`.
+- **Public Privacy Facade**: `/api/v1/public/*` never exposes emails, mobile numbers, private documents, internal scrutiny notes, or confidential complaints.
+- **Live Voting Strictly Disabled**: `DBES_ALLOW_LIVE_VOTING=false` and scope-guard middleware returns `404` on `/vote`, `/ballots`, `/cast-vote`, `/live-voting`.
+
+---
+
+## Repository Structure
+
+```text
+DBES/
+├── .github/workflows/ci.yml         # Backend, Web, and Flutter Android APK CI pipeline
+├── apps/
+│   ├── public-portal/               # Next.js DBES Public Portal (:3001)
+│   ├── scrutiny-portal/             # Next.js DBES Scrutiny Portal (:3002)
+│   ├── admin-portal/                # Next.js DBES Audit & Admin Portal (:3003)
+│   └── voter-mobile/                # Flutter DBES Voter Android / iOS / Web (:3004)
+├── backend/
+│   ├── app/                         # Modular FastAPI modules (auth, advocates, eligibility, etc.)
+│   ├── migrations/                  # Alembic migrations + DB immutability trigger
+│   └── tests/                       # Unit, security, isolation, governance, 4-app sync tests
+├── packages/ui-design-system/       # Shared DBES brand tokens, i18n, LAN-aware API client, PortalShell
+├── releases/                        # SHA-256 metadata for built Android APKs (binaries gitignored)
+├── scripts/dbes_ctl.py              # Local & Wi-Fi LAN lifecycle controller + APK builder + DB backup/restore
+├── screenshots/                     # Verified demonstration UI captures
+└── documentation/                   # Full technical specs, manuals, ER diagrams & test reports
 ```
 
-> **Windows Firewall Note for Wi-Fi LAN APK Testing:** If another phone on the same Wi-Fi (`Airtel_Gautam`) cannot reach `http://<LAN_IP>:8000`, open **PowerShell as Administrator** once and allow inbound TCP ports:
-> `New-NetFirewallRule -DisplayName "DBES LAN Demo" -Direction Inbound -Protocol TCP -LocalPort 8000,3001-3004 -Action Allow`
-
-Generated local demo credentials and TOTP secrets are stored in `D:\DBES\.runtime\LOCAL_DEMO_CREDENTIALS.txt` (gitignored).
+---
 
 ## Documentation Index
 
+- [Test & Verification Report](documentation/TEST_AND_VERIFICATION_REPORT.md)
+- [Project Status Report](documentation/PROJECT_STATUS.md)
 - [Project Overview](documentation/PROJECT_OVERVIEW.md)
-- [Project Architecture](documentation/PROJECT_ARCHITECTURE.md)
-- [Database Design & ER Diagram](documentation/DATABASE_DESIGN.md)
+- [Project Architecture & Diagrams](documentation/PROJECT_ARCHITECTURE.md) | [Mermaid Diagrams](documentation/diagrams/SYSTEM_ARCHITECTURE.md)
+- [Database Design & ER Schema](documentation/DATABASE_DESIGN.md)
 - [API Documentation](documentation/API_DOCUMENTATION.md)
 - [Security Plan](documentation/SECURITY_PLAN.md)
 - [Privacy Plan](documentation/PRIVACY_PLAN.md)
-- [User Manual (DBES Voter & Public)](documentation/USER_MANUAL.md)
+- [User Manual (Voter & Public)](documentation/USER_MANUAL.md)
 - [Scrutiny Officer Manual](documentation/SCRUTINY_MANUAL.md)
 - [Administrator & Audit Manual](documentation/ADMIN_MANUAL.md)
-- [Government Deployment Architecture](documentation/DEPLOYMENT_ARCHITECTURE.md)
+- [Government Hosting Deployment Architecture](documentation/DEPLOYMENT_ARCHITECTURE.md)
 - [Testing Strategy](documentation/TESTING_STRATEGY.md)
 - [Development Roadmap](documentation/DEVELOPMENT_ROADMAP.md)
-- [Known Limitations](documentation/KNOWN_LIMITATIONS.md)
+- [Known Limitations & Legal Boundaries](documentation/KNOWN_LIMITATIONS.md)
 - [Changelog](documentation/CHANGELOG.md)
-- [Project Status](documentation/PROJECT_STATUS.md)

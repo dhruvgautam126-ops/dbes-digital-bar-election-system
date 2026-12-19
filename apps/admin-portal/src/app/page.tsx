@@ -2,13 +2,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  API_BASE_URL,
   ApiClientError,
   DbesCrestSvg,
   PortalShell,
   StatCard,
   StatusBadge,
   dbesFetch,
+  getApiBaseUrl,
   tCommon,
   type LanguageCode,
 } from "@dbes/ui-design-system";
@@ -40,6 +40,7 @@ export default function AdminPortalPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const [jurisdictions, setJurisdictions] = useState<Array<{ id: string; code: string; name_en: string }>>([]);
   const [selectedJurId, setSelectedJurId] = useState<string>("");
@@ -212,6 +213,7 @@ export default function AdminPortalPage() {
         setTallyRuns(runs);
         setCertResults(certs);
       }
+      setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
     },
     [user]
   );
@@ -219,6 +221,10 @@ export default function AdminPortalPage() {
   useEffect(() => {
     if (token && user) {
       loadAll(token, selectedJurId).catch((err) => setBanner((err as Error).message));
+      const timer = setInterval(() => {
+        loadAll(token, selectedJurId).catch(() => {});
+      }, 12000);
+      return () => clearInterval(timer);
     }
   }, [token, user, selectedJurId, loadAll]);
 
@@ -451,7 +457,7 @@ export default function AdminPortalPage() {
   async function handleDownloadAudit(kind: "csv" | "pdf") {
     if (!token) return;
     const jurQ = selectedJurId ? `?jurisdiction_id=${selectedJurId}` : "";
-    const res = await fetch(`${API_BASE_URL}/reporting/audit.${kind}${jurQ}`, {
+    const res = await fetch(`${getApiBaseUrl()}/reporting/audit.${kind}${jurQ}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const blob = await res.blob();
@@ -585,6 +591,8 @@ export default function AdminPortalPage() {
       onSelectTab={setActiveTab}
       userEmail={user.email}
       onSignOut={handleSignOut}
+      onRefresh={() => loadAll(token, selectedJurId).catch(() => {})}
+      lastSyncedAt={lastSyncedAt}
       headerRight={
         <select
           aria-label="Jurisdiction scope"

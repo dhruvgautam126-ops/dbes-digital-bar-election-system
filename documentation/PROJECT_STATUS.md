@@ -15,19 +15,20 @@ Environment: Windows local demonstration (`D:\DBES`) — Fictional Demonstration
 | Phase 5 | Scrutiny Application | Done | Next.js `:3002`, enrollment lookup, advisory checks (no auto-reject), human decisions, objections, appeals, CSV/PDF |
 | Phase 6 | Public Portal | Done | Next.js `:3001`, bilingual EN/HI portal, schedules, directory, ruleset-gated roll, results, downloads |
 | Phase 7 | Audit & Administration | Done | Next.js `:3003`, health/backups, RBAC/officers, complaints, dual corrections, certification workflow, hash-chain verify |
-| Phase 8 | Voter Application | Done | Flutter `apps/voter-mobile` (`:3004` Web + Android/iOS config), all 18 features, EN/HI, accessibility |
-| Phase 9 | Integration | Done | All 4 apps verified live against FastAPI + PostgreSQL 17 via Playwright |
-| Phase 10 | Quality & Security | Done | 17 Pytest + 5 Web + 2 Flutter tests passing; PostgreSQL backup & restore verified |
-| Phase 11 | Demonstration Release | Done | Complete documentation suite (15 docs), 15 screenshots captured & inspected |
+| Phase 8 | Voter Application | Done | Flutter `apps/voter-mobile` (`:3004` Web + Android Gradle APK `D:\DBES\releases\dbes-voter-demo.apk` + iOS config), all 18 features, Phone/Gmail/CoP Demo OTP, Paper Vault viewer, LAN Server URL switcher, Candidate Nomination filing, EN/HI, accessibility |
+| Phase 9 | Integration | Done | All 4 apps verified simultaneously over localhost and Wi-Fi LAN (`192.168.1.6`) against FastAPI + PostgreSQL 17 via headless Chrome/Playwright |
+| Phase 10 | Quality & Security | Done | 19 Pytest + 5 Web + 2 Flutter tests passing; `npm audit --omit=dev` (0 vulnerabilities); `pip check` clean; PostgreSQL backup & restore verified |
+| Phase 11 | Demonstration Release | Done | Complete documentation suite (16 docs incl. [TEST_AND_VERIFICATION_REPORT.md](TEST_AND_VERIFICATION_REPORT.md)), refreshed README, universal release APK verified via `aapt2`, GitHub Actions APK CI pipeline, and verified screenshots |
 
 ## 2. Automated Test Results Summary (Executed After Final Code Edits)
 
-- **Backend Pytest (`backend/tests/`, real PostgreSQL `dbes_demo_test`)**: **17 passed, 0 failed** (33.41s).
+- **Backend Pytest (`backend/tests/`, real PostgreSQL `dbes_demo_test`)**: **19 passed, 0 failed** (`26.81s`, including simulated Phone/Gmail/CoP/Enrollment OTP flow, paper vault download control, immutability, dual-control corrections, jurisdiction isolation, and end-to-end simultaneous 4-application consistency).
 - **Web & Design System Tests (`npm.cmd run test:web`)**: **5 passed, 0 failed** (`@dbes/ui-design-system`: 2, `@dbes/public-portal`: 1, `@dbes/scrutiny-portal`: 1, `@dbes/admin-portal`: 1).
-- **Next.js Production Builds (`npm.cmd run build:all`)**: **3/3 portals built cleanly** (`public-portal`, `scrutiny-portal`, `admin-portal`).
-- **Flutter Voter (`flutter test` + `flutter analyze --no-fatal-infos` + `flutter build web --release`)**: **2 passed, 0 failed**, web release bundle built cleanly (note: Flutter 3.50.3 emits 2 `info` deprecation notices on `package:flutter/material.dart`).
-- **PostgreSQL Backup & Restore Drill (`dbes_ctl.py backup-db --verify-restore`)**: **PASSED** (`159,442` bytes dumped, SHA-256 verified, restored cleanly into temporary database `dbes_restore_check`).
-- **Live 4-Application Playwright E2E Verification (`verify_e2e_and_screenshots.py --include-voter`)**: **PASSED** with 0 page errors and 15 verified screenshots in `D:\DBES\screenshots\`.
+- **Next.js Production Builds (`npm.cmd run build:all`)**: **3/3 portals built cleanly** (`public-portal`, `scrutiny-portal`, `admin-portal` with `/icon.svg`, LAN `getApiBaseUrl()` exports, and `Live Sync` controls).
+- **Flutter Voter (`flutter test` + `flutter analyze --no-fatal-infos` + `flutter build web --release` + `build-apk`)**: **2 passed, 0 failed** (including 360px narrow mobile screen layout check across EN/HI and Password/OTP/Register tabs), web release bundle + universal release Android APK (`org.dbes.dbes_voter`, `50,454,874` bytes, SHA-256 `d5c26539f262e9d1e8434796e800bb4956c1de5ff77d3e8514a617065927b53c`) built cleanly.
+- **PostgreSQL Backup & Restore Drill (`dbes_ctl.py backup-db --verify-restore`)**: **PASSED** (`217,184` bytes dumped, SHA-256 `003f41e5bd982d81912257a72b93a7ed4b20022ced4212d25c54bb6c608826f8`, 85 `audit_events` rows restored cleanly into temporary database `dbes_restore_check`).
+- **Live Concurrent 4-Application Chromium LAN Verification (`192.168.1.6`)**: **PASSED** across `Public (:3001)`, `Scrutiny (:3002)`, `Admin (:3003)`, and `Voter Web (:3004)` open simultaneously (`ALL_LAN_E2E_VERIFIED`, zero console/404 errors).
+- **Dependency & Secret Hygiene**: `pip check` passed, `npm audit --omit=dev` found **0 vulnerabilities**, and tracked Git history verified free of `.env`, `.runtime/`, `.apk` binaries, or credential files.
 
 ## 3. Known Issues & Limitations
 

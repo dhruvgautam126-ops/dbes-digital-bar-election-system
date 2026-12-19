@@ -106,6 +106,7 @@ export default function PublicPortalPage() {
 
   const [selectedRollElecId, setSelectedRollElecId] = useState<string>("");
   const [rollSearch, setRollSearch] = useState("");
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [rollData, setRollData] = useState<{
     roll_published: boolean;
     approved_count: number;
@@ -137,13 +138,26 @@ export default function PublicPortalPage() {
     setCandidates(cands);
     setNotices(nots.items);
     setResults(ress);
+    const activeRollElec = selectedRollElecId || elecs[0]?.id || "";
     if (elecs.length > 0 && !selectedRollElecId) {
       setSelectedRollElecId(elecs[0].id);
     }
-  }, [jurFilter, searchTerm, selectedRollElecId]);
+    if (activeRollElec) {
+      dbesFetch<typeof rollData>(
+        `/public/voter-roll/${activeRollElec}${rollSearch ? `?search=${encodeURIComponent(rollSearch)}` : ""}`
+      )
+        .then(setRollData)
+        .catch(() => {});
+    }
+    setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
+  }, [jurFilter, searchTerm, selectedRollElecId, rollSearch]);
 
   useEffect(() => {
     loadPublic().catch(() => {});
+    const timer = setInterval(() => {
+      loadPublic().catch(() => {});
+    }, 12000);
+    return () => clearInterval(timer);
   }, [loadPublic]);
 
   useEffect(() => {
@@ -196,6 +210,8 @@ export default function PublicPortalPage() {
       navItems={navItems}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
+      onRefresh={() => loadPublic().catch(() => {})}
+      lastSyncedAt={lastSyncedAt}
       headerRight={
         <select
           aria-label="Filter by jurisdiction"

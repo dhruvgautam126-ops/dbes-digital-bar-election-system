@@ -2,13 +2,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  API_BASE_URL,
   ApiClientError,
   DbesCrestSvg,
   PortalShell,
   StatCard,
   StatusBadge,
   dbesFetch,
+  getApiBaseUrl,
   tCommon,
   type LanguageCode,
 } from "@dbes/ui-design-system";
@@ -42,6 +42,7 @@ interface AdvocateRecord {
   full_name: string;
   full_name_hi?: string | null;
   email: string;
+  phone_masked?: string | null;
   primary_jurisdiction_id: string;
   jurisdiction_code: string;
   bar_enrollment_number: string;
@@ -166,6 +167,7 @@ export default function ScrutinyPortalPage() {
   const [nomReasonById, setNomReasonById] = useState<Record<string, string>>({});
   const [objReasonById, setObjReasonById] = useState<Record<string, string>>({});
   const [appReasonById, setAppReasonById] = useState<Record<string, string>>({});
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const authorizedJurs = useMemo(() => {
     if (!user) return [];
@@ -221,6 +223,7 @@ export default function ScrutinyPortalPage() {
         return advPage.items.find((a) => a.id === prev.id) || advPage.items[0] || null;
       });
       setSelectedElectionId((prev) => prev || elecs[0]?.id || "");
+      setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
     },
     [searchTerm, statusFilter]
   );
@@ -230,6 +233,10 @@ export default function ScrutinyPortalPage() {
       loadWorkspaceData(token, selectedJurId).catch((err) => {
         setBannerMsg(err instanceof Error ? err.message : "Failed to load scrutiny data.");
       });
+      const timer = setInterval(() => {
+        loadWorkspaceData(token, selectedJurId).catch(() => {});
+      }, 12000);
+      return () => clearInterval(timer);
     }
   }, [token, selectedJurId, loadWorkspaceData]);
 
@@ -435,7 +442,7 @@ export default function ScrutinyPortalPage() {
   async function downloadReport(kind: "csv" | "pdf") {
     if (!token) return;
     const jurParam = selectedJurId ? `?jurisdiction_id=${selectedJurId}` : "";
-    const resp = await fetch(`${API_BASE_URL}/reporting/scrutiny.${kind}${jurParam}`, {
+    const resp = await fetch(`${getApiBaseUrl()}/reporting/scrutiny.${kind}${jurParam}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const blob = await resp.blob();
@@ -591,6 +598,8 @@ export default function ScrutinyPortalPage() {
       onSelectTab={setActiveTab}
       userEmail={user.email}
       onSignOut={handleSignOut}
+      onRefresh={() => loadWorkspaceData(token, selectedJurId).catch(() => {})}
+      lastSyncedAt={lastSyncedAt}
       headerRight={
         <select
           aria-label="Select jurisdiction"
@@ -742,6 +751,9 @@ export default function ScrutinyPortalPage() {
                     <p className="mt-1 text-xs text-slate-500">
                       City: {selectedAdv.practice_city} | Bar Dues Cleared:{" "}
                       {selectedAdv.bar_dues_cleared_demo ? "Yes (Demo)" : "Pending"}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                      Email: {selectedAdv.email} | Mobile: {selectedAdv.phone_masked || "Not linked"}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">

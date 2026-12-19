@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dbes_voter/main.dart';
 import 'package:dbes_voter/theme.dart';
@@ -19,11 +20,26 @@ void main() {
     }
   });
 
-  testWidgets('DBES Voter renders demo banner, sign-in view, OTP tab, and EN/HI switcher', (WidgetTester tester) async {
+  testWidgets('DBES Voter renders cleanly on 360px mobile screen without overflow across auth tabs & EN/HI',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     await tester.pumpWidget(const DbesVoterApp());
     expect(find.textContaining('DEMONSTRATION ONLY'), findsOneWidget);
     expect(find.text('Password Login'), findsOneWidget);
     expect(find.text('Phone / Gmail OTP'), findsOneWidget);
+    expect(find.text('Laptop Backend Server URL (Wi-Fi LAN / Local)'), findsOneWidget);
+    expect(find.text('Connect & Sync Server'), findsOneWidget);
+
+    await tester.tap(find.text('Phone / Gmail OTP'));
+    await tester.pumpAndSettle();
+    expect(find.text('Send Simulated Demo OTP'), findsOneWidget);
+
+    await tester.tap(find.text('New Register'));
+    await tester.pumpAndSettle();
+    expect(find.text('Submit Demo Registration'), findsOneWidget);
 
     await tester.tap(find.text('हिन्दी'));
     await tester.pumpAndSettle();

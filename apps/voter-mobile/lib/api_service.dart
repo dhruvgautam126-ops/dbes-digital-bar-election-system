@@ -13,6 +13,7 @@ class ApiException implements Exception {
 }
 
 class DbesVoterApi {
+  static const Duration _reqTimeout = Duration(seconds: 12);
   String baseUrl;
   String? accessToken;
 
@@ -61,22 +62,26 @@ class DbesVoterApi {
   }
 
   Future<Map<String, dynamic>> login(String email, String password) async {
-    final resp = await http.post(
-      Uri.parse('$baseUrl/auth/login'),
-      headers: _headers(),
-      body: jsonEncode({'email': email.trim(), 'password': password}),
-    );
+    final resp = await http
+        .post(
+          Uri.parse('$baseUrl/auth/login'),
+          headers: _headers(),
+          body: jsonEncode({'email': email.trim(), 'password': password}),
+        )
+        .timeout(_reqTimeout);
     final data = await _handleResponse(resp) as Map<String, dynamic>;
     accessToken = data['access_token'] as String?;
     return data;
   }
 
   Future<Map<String, dynamic>> registerAdvocate(Map<String, dynamic> payload) async {
-    final resp = await http.post(
-      Uri.parse('$baseUrl/auth/register'),
-      headers: _headers(),
-      body: jsonEncode(payload),
-    );
+    final resp = await http
+        .post(
+          Uri.parse('$baseUrl/auth/register'),
+          headers: _headers(),
+          body: jsonEncode(payload),
+        )
+        .timeout(_reqTimeout);
     final data = await _handleResponse(resp) as Map<String, dynamic>;
     accessToken = data['access_token'] as String?;
     return data;
@@ -84,21 +89,26 @@ class DbesVoterApi {
 
   Future<void> logout() async {
     if (accessToken == null) return;
-    await http.post(Uri.parse('$baseUrl/auth/logout'), headers: _headers()).catchError((_) => http.Response('', 200));
+    await http
+        .post(Uri.parse('$baseUrl/auth/logout'), headers: _headers())
+        .timeout(_reqTimeout)
+        .catchError((_) => http.Response('', 200));
     accessToken = null;
   }
 
   Future<Map<String, dynamic>> getMyAdvocateProfile() async {
-    final resp = await http.get(Uri.parse('$baseUrl/advocates/me'), headers: _headers());
+    final resp = await http.get(Uri.parse('$baseUrl/advocates/me'), headers: _headers()).timeout(_reqTimeout);
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> updateMyProfile(Map<String, dynamic> patch) async {
-    final resp = await http.patch(
-      Uri.parse('$baseUrl/advocates/me'),
-      headers: _headers(),
-      body: jsonEncode(patch),
-    );
+    final resp = await http
+        .patch(
+          Uri.parse('$baseUrl/advocates/me'),
+          headers: _headers(),
+          body: jsonEncode(patch),
+        )
+        .timeout(_reqTimeout);
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
 
@@ -114,8 +124,8 @@ class DbesVoterApi {
     req.fields['document_type'] = docType;
     req.fields['is_fictional_demo'] = 'true';
     req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-    final streamed = await req.send();
-    final resp = await http.Response.fromStream(streamed);
+    final streamed = await req.send().timeout(_reqTimeout);
+    final resp = await http.Response.fromStream(streamed).timeout(_reqTimeout);
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
 
@@ -141,25 +151,29 @@ class DbesVoterApi {
   }
 
   Future<Map<String, dynamic>> submitComplaint(Map<String, dynamic> body) async {
-    final resp = await http.post(
-      Uri.parse('$baseUrl/complaints/'),
-      headers: _headers(),
-      body: jsonEncode(body),
-    );
+    final resp = await http
+        .post(
+          Uri.parse('$baseUrl/complaints/'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        )
+        .timeout(_reqTimeout);
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
 
   Future<List<dynamic>> getMyAppeals() async {
-    final resp = await http.get(Uri.parse('$baseUrl/appeals/'), headers: _headers());
+    final resp = await http.get(Uri.parse('$baseUrl/appeals/'), headers: _headers()).timeout(_reqTimeout);
     return await _handleResponse(resp) as List<dynamic>;
   }
 
   Future<Map<String, dynamic>> submitAppeal(Map<String, dynamic> body) async {
-    final resp = await http.post(
-      Uri.parse('$baseUrl/appeals/'),
-      headers: _headers(),
-      body: jsonEncode(body),
-    );
+    final resp = await http
+        .post(
+          Uri.parse('$baseUrl/appeals/'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        )
+        .timeout(_reqTimeout);
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
 
@@ -192,15 +206,17 @@ class DbesVoterApi {
     String? copNumber,
     required String phoneNumber,
   }) async {
-    final resp = await http.post(
-      Uri.parse('$baseUrl/auth/otp/request'),
-      headers: _headers(),
-      body: jsonEncode({
-        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
-        if (copNumber != null && copNumber.trim().isNotEmpty) 'cop_number': copNumber.trim(),
-        'phone_number': phoneNumber.trim(),
-      }),
-    );
+    final resp = await http
+        .post(
+          Uri.parse('$baseUrl/auth/otp/request'),
+          headers: _headers(),
+          body: jsonEncode({
+            if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+            if (copNumber != null && copNumber.trim().isNotEmpty) 'cop_number': copNumber.trim(),
+            'phone_number': phoneNumber.trim(),
+          }),
+        )
+        .timeout(_reqTimeout);
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
 
@@ -210,16 +226,18 @@ class DbesVoterApi {
     required String phoneNumber,
     required String otpCode,
   }) async {
-    final resp = await http.post(
-      Uri.parse('$baseUrl/auth/otp/verify'),
-      headers: _headers(),
-      body: jsonEncode({
-        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
-        if (copNumber != null && copNumber.trim().isNotEmpty) 'cop_number': copNumber.trim(),
-        'phone_number': phoneNumber.trim(),
-        'otp_code': otpCode.trim(),
-      }),
-    );
+    final resp = await http
+        .post(
+          Uri.parse('$baseUrl/auth/otp/verify'),
+          headers: _headers(),
+          body: jsonEncode({
+            if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+            if (copNumber != null && copNumber.trim().isNotEmpty) 'cop_number': copNumber.trim(),
+            'phone_number': phoneNumber.trim(),
+            'otp_code': otpCode.trim(),
+          }),
+        )
+        .timeout(_reqTimeout);
     final data = await _handleResponse(resp) as Map<String, dynamic>;
     if (data['access_token'] != null) {
       accessToken = data['access_token'] as String?;
@@ -228,10 +246,12 @@ class DbesVoterApi {
   }
 
   Future<String> fetchDocumentContentPreview(String documentId) async {
-    final resp = await http.get(
-      Uri.parse('$baseUrl/advocates/documents/$documentId/download'),
-      headers: _headers(withJson: false),
-    );
+    final resp = await http
+        .get(
+          Uri.parse('$baseUrl/advocates/documents/$documentId/download'),
+          headers: _headers(withJson: false),
+        )
+        .timeout(_reqTimeout);
     if (resp.statusCode >= 200 && resp.statusCode < 300) {
       try {
         return utf8.decode(resp.bodyBytes);
@@ -243,16 +263,18 @@ class DbesVoterApi {
   }
 
   Future<List<dynamic>> getMyNominations() async {
-    final resp = await http.get(Uri.parse('$baseUrl/nominations/'), headers: _headers());
+    final resp = await http.get(Uri.parse('$baseUrl/nominations/'), headers: _headers()).timeout(_reqTimeout);
     return await _handleResponse(resp) as List<dynamic>;
   }
 
   Future<Map<String, dynamic>> submitNomination(Map<String, dynamic> body) async {
-    final resp = await http.post(
-      Uri.parse('$baseUrl/nominations/'),
-      headers: _headers(),
-      body: jsonEncode(body),
-    );
+    final resp = await http
+        .post(
+          Uri.parse('$baseUrl/nominations/'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        )
+        .timeout(_reqTimeout);
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
 }

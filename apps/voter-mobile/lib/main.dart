@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'api_service.dart';
@@ -52,6 +53,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
   final _nomProposerCtrl = TextEditingController();
   final _nomSeconderCtrl = TextEditingController();
   final _nomManifestoCtrl = TextEditingController();
+  Timer? _liveSyncTimer;
 
   // Login, OTP & registration controllers
   final _loginEmailCtrl = TextEditingController();
@@ -90,6 +92,43 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
     super.initState();
     _serverUrlCtrl.text = _api.baseUrl;
     _loadPublicData();
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (mounted && !_loading && _isAuthenticated) {
+        _refreshAuthenticatedSilently();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _liveSyncTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshAuthenticatedSilently() async {
+    try {
+      final results = await Future.wait([
+        _api.getMyAdvocateProfile(),
+        _api.getMyComplaints(),
+        _api.getMyAppeals(),
+        _api.getNotifications(),
+        _api.getPublicElections(),
+        _api.getPublicCandidates(),
+        _api.getPublicNotices(),
+        _api.getMyNominations().catchError((_) => <dynamic>[]),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _advocate = results[0] as Map<String, dynamic>;
+        _complaints = results[1] as List<dynamic>;
+        _appeals = results[2] as List<dynamic>;
+        _notifications = results[3] as List<dynamic>;
+        _elections = results[4] as List<dynamic>;
+        _candidates = results[5] as List<dynamic>;
+        _notices = results[6] as List<dynamic>;
+        _nominations = results[7] as List<dynamic>;
+      });
+    } catch (_) {}
   }
 
   Future<void> _loadPublicData() async {
@@ -167,13 +206,27 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
     }
   }
 
-  Future<void> _handleRequestOtp({bool fromProfile = false}) async {
+  Future<void> _runAsyncAction(Future<void> Function() action) async {
     setState(() {
       _loading = true;
       _statusMessage = null;
     });
     try {
-      final phone = fromProfile ? _editPhoneCtrl.text : _otpPhoneCtrl.text;
+      await action();
+    } catch (e) {
+      if (mounted) setState(() => _statusMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _handleRequestOtp({bool fromProfile = false}) async {
+    final phone = (fromProfile ? _editPhoneCtrl.text : _otpPhoneCtrl.text).trim();
+    if (phone.length < 8) {
+      setState(() => _statusMessage = 'Enter a valid demo mobile number (min 8 digits, e.g. +91-90000-11001).');
+      return;
+    }
+    await _runAsyncAction(() async {
       final res = await _api.requestDemoOtp(
         email: fromProfile ? _editEmailCtrl.text : _otpEmailCtrl.text,
         copNumber: fromProfile ? _editCopCtrl.text : _otpCopCtrl.text,
@@ -184,26 +237,25 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _statusMessage =
             'Simulated Local Demo OTP generated (no real SMS sent): $_simulatedOtpPreview';
       });
-    } catch (e) {
-      setState(() => _statusMessage = e.toString());
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    });
   }
 
   Future<void> _handleVerifyOtp({bool fromProfile = false}) async {
-    setState(() {
-      _loading = true;
-      _statusMessage = null;
-    });
-    try {
-      final phone = fromProfile ? _editPhoneCtrl.text : _otpPhoneCtrl.text;
+    final phone = (fromProfile ? _editPhoneCtrl.text : _otpPhoneCtrl.text).trim();
+    if (phone.length < 8) {
+      setState(() => _statusMessage = 'Enter the mobile number used to request the Demo OTP.');
+      return;
+    }
+    await _runAsyncAction(() async {
       await _api.verifyDemoOtp(
         email: fromProfile ? _editEmailCtrl.text : _otpEmailCtrl.text,
         copNumber: fromProfile ? _editCopCtrl.text : _otpCopCtrl.text,
         phoneNumber: phone,
         otpCode: _otpCodeCtrl.text,
       );
+      if (!fromProfile && _editPhoneCtrl.text.trim().isEmpty) {
+        _editPhoneCtrl.text = phone;
+      }
       _otpCodeCtrl.clear();
       setState(() {
         _isAuthenticated = true;
@@ -211,11 +263,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _statusMessage = 'OTP verified — profile and demo paper vault unlocked.';
       });
       await _loadAuthenticatedData();
-    } catch (e) {
-      setState(() => _statusMessage = e.toString());
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    });
   }
 
   Future<void> _handleViewPaper(Map<String, dynamic> doc) async {
@@ -508,10 +556,35 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SegmentedButton<_AuthMode>(
+                    showSelectedIcon: false,
                     segments: [
-                      ButtonSegment(value: _AuthMode.password, label: Text(DbesStrings.get(_lang, 'signInTitle'))),
-                      ButtonSegment(value: _AuthMode.otp, label: Text(DbesStrings.get(_lang, 'otpSignInTitle'))),
-                      ButtonSegment(value: _AuthMode.register, label: Text(DbesStrings.get(_lang, 'registerTitle'))),
+                      ButtonSegment(
+                        value: _AuthMode.password,
+                        label: Text(
+                          DbesStrings.get(_lang, 'signInTitle'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: _AuthMode.otp,
+                        label: Text(
+                          DbesStrings.get(_lang, 'otpSignInTitle'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: _AuthMode.register,
+                        label: Text(
+                          DbesStrings.get(_lang, 'registerTitle'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
                     ],
                     selected: {_authMode},
                     onSelectionChanged: (s) => setState(() => _authMode = s.first),
@@ -618,10 +691,17 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                   ] else ...[
                     DropdownButtonFormField<String>(
                       initialValue: _regJur,
+                      isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Jurisdiction', border: OutlineInputBorder()),
                       items: const [
-                        DropdownMenuItem(value: 'GBA', child: Text('Ghaziabad Bar Association (GBA)')),
-                        DropdownMenuItem(value: 'BCUP', child: Text('Bar Council of Uttar Pradesh (BCUP)')),
+                        DropdownMenuItem(
+                          value: 'GBA',
+                          child: Text('Ghaziabad Bar Association (GBA)', overflow: TextOverflow.ellipsis),
+                        ),
+                        DropdownMenuItem(
+                          value: 'BCUP',
+                          child: Text('Bar Council of Uttar Pradesh (BCUP)', overflow: TextOverflow.ellipsis),
+                        ),
                       ],
                       onChanged: (v) => setState(() => _regJur = v ?? 'GBA'),
                     ),
@@ -810,7 +890,16 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                 const SizedBox(height: 8),
                 TextField(controller: _editEmailCtrl, decoration: const InputDecoration(labelText: 'Email / Gmail (Demo)', border: OutlineInputBorder())),
                 const SizedBox(height: 8),
-                TextField(controller: _editPhoneCtrl, decoration: const InputDecoration(labelText: 'Mobile Number (Demo, e.g. +91-90000-11001)', border: OutlineInputBorder())),
+                TextField(
+                  controller: _editPhoneCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Mobile Number (Demo, e.g. +91-90000-11001)',
+                    hintText: adv['phone_masked'] != null
+                        ? 'Current: ${adv['phone_masked']} (enter digits to update/verify)'
+                        : '+91-90000-11001',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 TextField(controller: _editCityCtrl, decoration: const InputDecoration(labelText: 'Practice City', border: OutlineInputBorder())),
                 const SizedBox(height: 8),
@@ -823,18 +912,21 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                   runSpacing: 8,
                   children: [
                     FilledButton(
-                      onPressed: () async {
-                        await _api.updateMyProfile({
-                          'full_name': _editNameCtrl.text,
-                          'email': _editEmailCtrl.text,
-                          if (_editPhoneCtrl.text.trim().isNotEmpty) 'phone_number_demo': _editPhoneCtrl.text.trim(),
-                          'practice_city': _editCityCtrl.text,
-                          'chamber_address_demo': _editChamberCtrl.text,
-                          'cop_number': _editCopCtrl.text,
-                        });
-                        setState(() => _statusMessage = 'Profile & contact information updated.');
-                        await _loadAuthenticatedData();
-                      },
+                      onPressed: _loading
+                          ? null
+                          : () => _runAsyncAction(() async {
+                                await _api.updateMyProfile({
+                                  'full_name': _editNameCtrl.text,
+                                  'email': _editEmailCtrl.text,
+                                  if (_editPhoneCtrl.text.trim().isNotEmpty)
+                                    'phone_number_demo': _editPhoneCtrl.text.trim(),
+                                  'practice_city': _editCityCtrl.text,
+                                  'chamber_address_demo': _editChamberCtrl.text,
+                                  'cop_number': _editCopCtrl.text,
+                                });
+                                setState(() => _statusMessage = 'Profile & contact information updated.');
+                                await _loadAuthenticatedData();
+                              }),
                       child: const Text('Save Profile Changes'),
                     ),
                     OutlinedButton(
@@ -880,12 +972,25 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _docType,
+                  isExpanded: true,
                   decoration: const InputDecoration(border: OutlineInputBorder()),
                   items: const [
-                    DropdownMenuItem(value: 'enrollment_certificate', child: Text('Enrollment Certificate (Fictional Demo)')),
-                    DropdownMenuItem(value: 'cop_certificate', child: Text('CoP Certificate (Fictional Demo)')),
-                    DropdownMenuItem(value: 'bar_dues_receipt_demo', child: Text('Bar Dues Receipt (Fictional Demo)')),
-                    DropdownMenuItem(value: 'residence_declaration_demo', child: Text('Chamber / Residence Demo')),
+                    DropdownMenuItem(
+                      value: 'enrollment_certificate',
+                      child: Text('Enrollment Certificate (Fictional Demo)', overflow: TextOverflow.ellipsis),
+                    ),
+                    DropdownMenuItem(
+                      value: 'cop_certificate',
+                      child: Text('CoP Certificate (Fictional Demo)', overflow: TextOverflow.ellipsis),
+                    ),
+                    DropdownMenuItem(
+                      value: 'bar_dues_receipt_demo',
+                      child: Text('Bar Dues Receipt (Fictional Demo)', overflow: TextOverflow.ellipsis),
+                    ),
+                    DropdownMenuItem(
+                      value: 'residence_declaration_demo',
+                      child: Text('Chamber / Residence Demo', overflow: TextOverflow.ellipsis),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _docType = v ?? 'enrollment_certificate'),
                 ),
@@ -957,7 +1062,12 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                 const SizedBox(height: 8),
                 if (_elections.isNotEmpty)
                   DropdownButtonFormField<String>(
-                    initialValue: _nomElectionId ?? _elections.first['id']?.toString(),
+                    key: ValueKey(_elections.any((e) => e['id']?.toString() == _nomElectionId)
+                        ? _nomElectionId
+                        : _elections.first['id']?.toString()),
+                    initialValue: _elections.any((e) => e['id']?.toString() == _nomElectionId)
+                        ? _nomElectionId
+                        : _elections.first['id']?.toString(),
                     decoration: const InputDecoration(labelText: 'Election', border: OutlineInputBorder()),
                     isExpanded: true,
                     items: _elections
@@ -1080,12 +1190,13 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _compCategory,
+                  isExpanded: true,
                   decoration: const InputDecoration(border: OutlineInputBorder()),
                   items: const [
-                    DropdownMenuItem(value: 'roll_error', child: Text('Electoral Roll Error')),
-                    DropdownMenuItem(value: 'nomination_dispute', child: Text('Nomination Dispute')),
-                    DropdownMenuItem(value: 'accessibility_issue', child: Text('Accessibility Issue')),
-                    DropdownMenuItem(value: 'technical_issue', child: Text('Technical Issue')),
+                    DropdownMenuItem(value: 'roll_error', child: Text('Electoral Roll Error', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'nomination_dispute', child: Text('Nomination Dispute', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'accessibility_issue', child: Text('Accessibility Issue', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'technical_issue', child: Text('Technical Issue', overflow: TextOverflow.ellipsis)),
                   ],
                   onChanged: (v) => setState(() => _compCategory = v ?? 'roll_error'),
                 ),
@@ -1095,21 +1206,21 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                 TextField(controller: _compDescCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Confidential Details', border: OutlineInputBorder())),
                 const SizedBox(height: 8),
                 FilledButton(
-                  onPressed: jurId == null
+                  onPressed: jurId == null || _loading
                       ? null
-                      : () async {
-                          final res = await _api.submitComplaint({
-                            'jurisdiction_id': jurId,
-                            'category': _compCategory,
-                            'title': _compTitleCtrl.text,
-                            'description': _compDescCtrl.text,
-                            'is_confidential': true,
-                          });
-                          _compTitleCtrl.clear();
-                          _compDescCtrl.clear();
-                          setState(() => _statusMessage = 'Complaint registered: ${res['tracking_code']}');
-                          await _loadAuthenticatedData();
-                        },
+                      : () => _runAsyncAction(() async {
+                            final res = await _api.submitComplaint({
+                              'jurisdiction_id': jurId,
+                              'category': _compCategory,
+                              'title': _compTitleCtrl.text,
+                              'description': _compDescCtrl.text,
+                              'is_confidential': true,
+                            });
+                            _compTitleCtrl.clear();
+                            _compDescCtrl.clear();
+                            setState(() => _statusMessage = 'Complaint registered: ${res['tracking_code']}');
+                            await _loadAuthenticatedData();
+                          }),
                   child: const Text('Submit Confidential Complaint'),
                 ),
               ],
@@ -1140,19 +1251,19 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
-                  onPressed: advId == null
+                  onPressed: advId == null || _loading
                       ? null
-                      : () async {
-                          await _api.submitAppeal({
-                            'source_decision_type': 'verification',
-                            'source_decision_id': advId,
-                            'grounds': _appealGroundsCtrl.text,
-                            'evidence_reference': 'VOTER-APP-APPEAL-DEMO',
-                          });
-                          _appealGroundsCtrl.clear();
-                          setState(() => _statusMessage = 'Appeal submitted while preserving prior decision snapshot.');
-                          await _loadAuthenticatedData();
-                        },
+                      : () => _runAsyncAction(() async {
+                            await _api.submitAppeal({
+                              'source_decision_type': 'verification',
+                              'source_decision_id': advId,
+                              'grounds': _appealGroundsCtrl.text,
+                              'evidence_reference': 'VOTER-APP-APPEAL-DEMO',
+                            });
+                            _appealGroundsCtrl.clear();
+                            setState(() => _statusMessage = 'Appeal submitted while preserving prior decision snapshot.');
+                            await _loadAuthenticatedData();
+                          }),
                   child: const Text('Submit Appeal'),
                 ),
               ],
@@ -1238,29 +1349,35 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                   spacing: 8,
                   children: [
                     FilledButton(
-                      onPressed: () async {
-                        await _api.changePassword(_currPwCtrl.text, _newPwCtrl.text);
-                        _currPwCtrl.clear();
-                        _newPwCtrl.clear();
-                        setState(() => _statusMessage = 'Password updated securely.');
-                      },
+                      onPressed: _loading
+                          ? null
+                          : () => _runAsyncAction(() async {
+                                await _api.changePassword(_currPwCtrl.text, _newPwCtrl.text);
+                                _currPwCtrl.clear();
+                                _newPwCtrl.clear();
+                                setState(() => _statusMessage = 'Password updated securely.');
+                              }),
                       child: const Text('Update Password'),
                     ),
                     OutlinedButton(
-                      onPressed: () async {
-                        final res = await _api.setupMfa();
-                        setState(() => _mfaSecretPreview = res['totp_secret']?.toString());
-                      },
+                      onPressed: _loading
+                          ? null
+                          : () => _runAsyncAction(() async {
+                                final res = await _api.setupMfa();
+                                setState(() => _mfaSecretPreview = res['totp_secret']?.toString());
+                              }),
                       child: const Text('Configure TOTP MFA'),
                     ),
                     OutlinedButton(
-                      onPressed: () async {
-                        await _api.logout();
-                        setState(() {
-                          _isAuthenticated = false;
-                          _advocate = null;
-                        });
-                      },
+                      onPressed: _loading
+                          ? null
+                          : () => _runAsyncAction(() async {
+                                await _api.logout();
+                                setState(() {
+                                  _isAuthenticated = false;
+                                  _advocate = null;
+                                });
+                              }),
                       child: const Text('Sign Out'),
                     ),
                   ],

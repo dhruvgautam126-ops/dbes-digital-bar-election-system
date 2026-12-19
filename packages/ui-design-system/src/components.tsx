@@ -100,6 +100,8 @@ export function PortalShell({
   onSelectTab,
   userEmail,
   onSignOut,
+  onRefresh,
+  lastSyncedAt,
   headerRight,
   children,
 }: {
@@ -114,6 +116,8 @@ export function PortalShell({
   onSelectTab: (id: string) => void;
   userEmail?: string | null;
   onSignOut?: () => void;
+  onRefresh?: () => void;
+  lastSyncedAt?: string | null;
   headerRight?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -153,6 +157,20 @@ export function PortalShell({
 
             <div className="flex flex-wrap items-center gap-2">
               {headerRight}
+              {onRefresh ? (
+                <button
+                  type="button"
+                  onClick={onRefresh}
+                  title={lastSyncedAt ? `Last synced: ${lastSyncedAt}` : "Sync live data"}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/50 bg-emerald-950/60 px-2.5 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-900"
+                >
+                  <span aria-hidden="true">↻</span>
+                  <span>{lang === "hi" ? "सिंक" : "Live Sync"}</span>
+                  {lastSyncedAt ? (
+                    <span className="hidden text-[10px] opacity-85 sm:inline">• {lastSyncedAt}</span>
+                  ) : null}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={onToggleLang}

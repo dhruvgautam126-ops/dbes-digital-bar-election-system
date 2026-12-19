@@ -122,8 +122,12 @@ def mask_enrollment_ref(enrollment_number: str) -> str:
 
 
 def mask_phone_number(phone: str) -> str:
-    """Normalize and mask a phone number keeping only the trailing 4 digits."""
+    """Normalize (stripping optional leading +91/0) and mask keeping only trailing 4 digits."""
     digits = "".join(ch for ch in phone if ch.isdigit())
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    elif len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
     if len(digits) <= 4:
         return "*" * len(digits)
     return f"{'*' * (len(digits) - 4)}{digits[-4:]}"

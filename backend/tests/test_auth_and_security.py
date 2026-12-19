@@ -214,6 +214,21 @@ def test_simulated_demo_otp_profile_edit_and_document_download(client, db_sessio
     assert r_dl.status_code == 200
     assert b"FICTIONAL DEMO DOCUMENT ONLY" in r_dl.content
 
+    # 4b. Phone-only OTP lookup (without email/CoP) and Bar Enrollment ref lookup both work
+    r_phone_only = client.post(
+        "/api/v1/auth/otp/request",
+        json={"phone_number": "+91-90000-11001"},
+    )
+    assert r_phone_only.status_code == 200, r_phone_only.text
+    assert r_phone_only.json()["email"] == "advocate.arjun@dbes.demo"
+
+    r_enroll_ref = client.post(
+        "/api/v1/auth/otp/request",
+        json={"cop_number": "UP/DEMO/GBA/1001", "phone_number": "+91-90000-11001"},
+    )
+    assert r_enroll_ref.status_code == 200, r_enroll_ref.text
+    assert r_enroll_ref.json()["email"] == "advocate.arjun@dbes.demo"
+
     # 5. Another advocate cannot download Arjun's private demo paper
     nisha_token = login_helper(client, db_session, "advocate.nisha@dbes.demo", TEST_VOTER_PW)
     r_other_dl = client.get(
