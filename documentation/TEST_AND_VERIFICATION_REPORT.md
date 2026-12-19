@@ -14,9 +14,9 @@ All four Digital Bar Election System (**DBES**) applications (`DBES Voter`, `DBE
 | **Backend Automated Suite** | `pytest -v` (`backend/tests/` against PostgreSQL `dbes_demo_test`) | **PASSED** | **19 passed, 0 failed** (`26.81s`), including `test_four_applications_simultaneous_data_consistency` |
 | **Web Design System & Portal Unit Tests** | `npm.cmd run test:web` (`@dbes/ui-design-system`, `public`, `scrutiny`, `admin`) | **PASSED** | **5 passed, 0 failed** |
 | **Web Production Builds** | `npm.cmd run build:all` (Next.js 16 Turbopack + TypeScript) | **PASSED** | **3/3 portals** compiled cleanly with `/icon.svg` and `Live Sync` controls |
-| **Flutter Static Analysis & Widget Tests** | `flutter analyze --no-fatal-infos` + `flutter test` | **PASSED** | **2 passed, 0 failed** (including 360px mobile overflow verification across EN/HI & Password/OTP/Register) |
-| **Flutter Web & Release APK Builds** | `flutter build web --release` + `dbes_ctl.py build-apk` | **PASSED** | Web bundle + `dbes-voter-demo.apk` (`50,454,874` bytes, SHA-256 `d5c26539f262e9d1e8434796e800bb4956c1de5ff77d3e8514a617065927b53c`) |
-| **Live Concurrent 4-App Chromium E2E (LAN)** | Headless Google Chrome via Playwright (`192.168.1.6:3001..3004`, `:8000`) | **PASSED** | Zero console/network 404s, real MFA logins, privacy verified, live cross-app Voter -> Scrutiny update verified |
+| **Flutter Static Analysis & Widget Tests** | `flutter analyze --no-fatal-infos` + `flutter test` | **PASSED** | **3 passed, 0 failed** (EN/HI 6 statuses, 360px Mobile overflow check, and 1280x800 Desktop adaptive layout) |
+| **Flutter Web/PWA & Release APK Builds** | `flutter build web --release` + `dbes_ctl.py build-apk` | **PASSED** | Web PWA bundle (`dbes-voter-web-pwa.zip`) + `dbes-voter-demo.apk` (`50,617,406` bytes, SHA-256 `f4c2cf4728cc59df546dfd874605d61316a815e5787a6d18a5e88ca9c4547539`) |
+| **Live Concurrent 4-App + Isolation E2E** | Headless Google Chrome (`127.0.0.1:3002/3003` + `192.168.1.6:3001/3004/:8000`) | **PASSED** | Verified Scrutiny/Admin refuse LAN IP (`Desktop-only`), zero console/404 errors, real MFA, PWA manifest `200`, live Voter -> Scrutiny sync |
 | **PostgreSQL Backup & Restore Drill** | `dbes_ctl.py backup-db --verify-restore` | **PASSED** | `217,184` bytes dumped & restored cleanly (`85` `audit_events` rows restored) |
 | **Dependency & Repository Hygiene** | `pip check`, `npm audit --omit=dev`, `git ls-files` secret check | **PASSED** | `0` broken Python packages, `0` npm production vulnerabilities, zero committed `.env`/`.apk`/credentials |
 

@@ -24,12 +24,12 @@ DBES deliberately separates **election administration** from **ballot casting**.
 
 ## Four Integrated Applications
 
-| # | Application | Directory | Technology | Local / LAN Port | Primary Purpose |
+| # | Application | Directory | Technology | Scope / Port | Primary Purpose |
 | --- | --- | --- | --- | --- | --- |
-| **1** | **DBES Voter** | `apps/voter-mobile` | Flutter / Dart (Android APK, iOS, Web) | `:3004` + APK | Advocate registration, profile & contact editing, **simulated local Phone/Gmail/CoP/Enrollment OTP sign-in**, fictional Paper Vault viewer, 6-state status badges, candidate nomination filing, notices/calendar/candidates, confidential complaints & appeals, notification centre, EN/HI switch, high-contrast & font-scale accessibility, TOTP MFA & password security, editable Server URL |
-| **2** | **DBES Public** | `apps/public-portal` | Next.js 16 / React 19 / Tailwind CSS | `:3001` | Public transparency portal: bilingual election schedules, searchable candidate directory, ruleset-gated authorized voter roll (`GBA` masked extract vs `BCUP` restricted aggregate count), aggregate turnout demo, certified result showcase, official downloadable notices |
-| **3** | **DBES Scrutiny** | `apps/scrutiny-portal` | Next.js 16 / React 19 / Tailwind CSS | `:3002` | MFA-restricted scrutiny workbench: enrollment lookup, advisory discrepancy checks (`can_auto_reject = false`), document SHA-256 verification, human eligibility decisions with mandatory reason, nomination acceptance/rejection, objection & appeal review preserving prior snapshots, CSV/PDF reports |
-| **4** | **DBES Audit & Admin** | `apps/admin-portal` | Next.js 16 / React 19 / Tailwind CSS | `:3003` | MFA-restricted oversight console: PostgreSQL health & backup status, jurisdiction-scoped RBAC & officer management, election/notice administration, confidential complaint oversight, **dual-officer correction requests** (separation of duties), reconciliation & result certification workflow, tamper-evident **SHA-256 hash-chained audit log verifier**, CSV/PDF audit exports |
+| **1** | **DBES Voter** | `apps/voter-mobile` | Flutter / Dart (Android APK, iOS, Web/PWA, Windows, Linux, macOS) | `:3004` + APK + Desktop | Advocate registration, profile & contact editing, **simulated local Phone/Gmail/CoP/Enrollment OTP sign-in**, fictional Paper Vault viewer, 6-state status badges, candidate nomination filing, notices/calendar/candidates, confidential complaints & appeals, notification centre, EN/HI switch, high-contrast & font-scale accessibility, TOTP MFA & password security, editable Server URL |
+| **2** | **DBES Public** | `apps/public-portal` | Next.js 16 / React 19 / Tailwind CSS | `:3001` (LAN + Desktop) | Public transparency portal: bilingual election schedules, searchable candidate directory, ruleset-gated authorized voter roll (`GBA` masked extract vs `BCUP` restricted aggregate count), aggregate turnout demo, certified result showcase, official downloadable notices |
+| **3** | **DBES Scrutiny** | `apps/scrutiny-portal` | Next.js 16 / React 19 / Tailwind CSS | `127.0.0.1:3002` (**Desktop Only**) | MFA-restricted scrutiny workbench: enrollment lookup, advisory discrepancy checks (`can_auto_reject = false`), document SHA-256 verification, human eligibility decisions with mandatory reason, nomination acceptance/rejection, objection & appeal review preserving prior snapshots, CSV/PDF reports |
+| **4** | **DBES Audit & Admin** | `apps/admin-portal` | Next.js 16 / React 19 / Tailwind CSS | `127.0.0.1:3003` (**Desktop Only**) | MFA-restricted oversight console: PostgreSQL health & backup status, jurisdiction-scoped RBAC & officer management, election/notice administration, confidential complaint oversight, **dual-officer correction requests** (separation of duties), reconciliation & result certification workflow, tamper-evident **SHA-256 hash-chained audit log verifier**, CSV/PDF audit exports |
 
 ### Six Mandatory Advocate Status Labels (EN / HI)
 - **Submitted** (`प्रस्तुत`)
@@ -78,24 +78,27 @@ D:\DBES\.venv\Scripts\python.exe -m app.seed
 
 > Demo passwords & TOTP secrets are generated locally into `D:\DBES\.runtime\LOCAL_DEMO_CREDENTIALS.txt` (gitignored and never committed).
 
-### 2. Android APK & Wi-Fi LAN Multi-Device Testing
-Run your laptop as a Wi-Fi LAN demo server (`0.0.0.0`) so Android phones on the same Wi-Fi network interact live with the portals open on your laptop:
+### 2. Multi-Platform DBES Voter (Mobile APK, Web/PWA & Desktop) + Desktop-Isolated Admin/Scrutiny
+Run your desktop host so **Scrutiny (`127.0.0.1:3002`)** and **Audit & Admin (`127.0.0.1:3003`)** stay strictly restricted to Desktop loopback (`127.0.0.1`), while **DBES Voter** runs across Mobile Android APKs, Web/PWA browsers (`:3004`), and Desktop apps (`launch_voter_desktop.bat` / native CI `.exe` & Linux builds):
 
 ```powershell
 cd D:\DBES
-# Start PostgreSQL (127.0.0.1) + Backend (0.0.0.0:8000) + all 4 apps (0.0.0.0:3001..3004)
+# Start PostgreSQL (127.0.0.1) + Scrutiny/Admin (127.0.0.1 Desktop-Only) + API/Public/Voter (0.0.0.0)
 D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py start-lan
 
-# Build universal release Android APK pointing to detected Laptop Wi-Fi IP
+# Launch DBES Voter in standalone Chrome/Edge Desktop App mode on Windows
+scripts\launch_voter_desktop.bat
+
+# Build universal release Android APK pointing to detected Desktop Wi-Fi IP
 D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py build-apk
 # Output: D:\DBES\releases\dbes-voter-demo.apk (+ .sha256 checksum)
 ```
 
 > [!NOTE]
-> - **In-App Server Override**: In DBES Voter, you can change and verify **Laptop Backend Server URL** (`http://<YOUR_LAN_IP>:8000/api/v1`) directly on the sign-in or settings screen without rebuilding the APK.
+> - **In-App Server Override**: In DBES Voter, you can change and verify **Laptop Backend Server URL** (`http://<YOUR_LAN_IP>:8000/api/v1` on mobile, `http://127.0.0.1:8000/api/v1` on desktop) directly on the sign-in or settings screen without rebuilding.
 > - **Windows Firewall**: If a phone on the same Wi-Fi cannot connect to `http://<LAN_IP>:8000`, run once in **PowerShell as Administrator**:
->   `New-NetFirewallRule -DisplayName "DBES LAN Demo" -Direction Inbound -Protocol TCP -LocalPort 8000,3001-3004 -Action Allow`
-> - **CI APK Downloads**: GitHub Actions (`.github/workflows/ci.yml`) automatically runs backend/web/Flutter tests and uploads `dbes-voter-demo-apk` on every push.
+>   `New-NetFirewallRule -DisplayName "DBES LAN Demo" -Direction Inbound -Protocol TCP -LocalPort 8000,3001,3004 -Action Allow`
+> - **Multi-Platform Downloads**: GitHub Actions (`.github/workflows/ci.yml`) automatically builds and uploads **Android APK (`dbes-voter-demo-apk`)**, **Web/PWA bundle (`dbes-voter-web-pwa`)**, **Windows Desktop `.exe` (`dbes-voter-windows-desktop`)**, and **Linux Desktop (`dbes-voter-linux-desktop`)** on every push to `main`.
 
 ---
 

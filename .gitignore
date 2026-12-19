@@ -34,11 +34,14 @@ apps/voter-mobile/.packages
 *.key
 *.crt
 
-# Local demo upload artifacts, APK outputs & DB backups
+# Local demo upload artifacts, binary bundles & DB backups
 backend/demo_storage/
 backend/demo_storage_test/
 backups/
 releases/*.apk
+releases/*.zip
+releases/*.tar.gz
+releases/*.exe
 *.log
 
 # Flutter generated ephemeral files

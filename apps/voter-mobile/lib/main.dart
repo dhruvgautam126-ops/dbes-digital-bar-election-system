@@ -447,98 +447,119 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: Scaffold(
-        appBar: AppBar(
-          title: Row(
-            children: [
-              const Icon(Icons.balance, color: Color(0xFFFBBF24)),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  DbesStrings.get(_lang, 'appTitle'),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Refresh Data',
-              icon: const Icon(Icons.refresh),
-              onPressed: _loading
-                  ? null
-                  : () => _isAuthenticated ? _loadAuthenticatedData() : _loadPublicData(),
-            ),
-            TextButton(
-              onPressed: () => setState(() => _lang = _lang == 'en' ? 'hi' : 'en'),
-              child: Text(
-                _lang == 'en' ? 'हिन्दी' : 'English',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Toggle Dark Mode',
-              icon: Icon(_darkMode ? Icons.light_mode : Icons.dark_mode),
-              onPressed: () => setState(() => _darkMode = !_darkMode),
-            ),
-          ],
-        ),
-        body: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              color: const Color(0xFFFEF3C7),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(
-                DbesStrings.get(_lang, 'demoBanner'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF78350F),
-                ),
-              ),
-            ),
-            if (_statusMessage != null)
-              MaterialBanner(
-                content: Text(_statusMessage!, style: const TextStyle(fontSize: 12)),
-                actions: [
-                  TextButton(
-                    onPressed: () => setState(() => _statusMessage = null),
-                    child: const Text('Dismiss'),
+      home: Builder(
+        builder: (innerCtx) {
+          final screenWidth = MediaQuery.sizeOf(innerCtx).width;
+          final isWideScreen = screenWidth >= 760;
+          final navSpecs = [
+            (icon: Icons.badge_outlined, label: DbesStrings.get(_lang, 'tabHome')),
+            (icon: Icons.event_note, label: DbesStrings.get(_lang, 'tabElections')),
+            (icon: Icons.gavel_outlined, label: DbesStrings.get(_lang, 'tabGrievance')),
+            (icon: Icons.settings_accessibility, label: DbesStrings.get(_lang, 'tabSettings')),
+          ];
+          final activeView = _isAuthenticated
+              ? (isWideScreen
+                  ? Row(
+                      children: [
+                        NavigationRail(
+                          extended: screenWidth >= 1080,
+                          selectedIndex: _tabIndex,
+                          onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+                          destinations: navSpecs
+                              .map((n) => NavigationRailDestination(icon: Icon(n.icon), label: Text(n.label)))
+                              .toList(),
+                        ),
+                        const VerticalDivider(thickness: 1, width: 1),
+                        Expanded(
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 920),
+                              child: _buildAuthenticatedBody(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : _buildAuthenticatedBody())
+              : _buildAuthBody();
+
+          return Scaffold(
+            appBar: AppBar(
+              title: Row(
+                children: [
+                  const Icon(Icons.balance, color: Color(0xFFFBBF24)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      DbesStrings.get(_lang, 'appTitle'),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
-            if (_loading) const LinearProgressIndicator(),
-            Expanded(
-              child: _isAuthenticated ? _buildAuthenticatedBody() : _buildAuthBody(),
+              actions: [
+                IconButton(
+                  tooltip: 'Refresh Data',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _loading
+                      ? null
+                      : () => _isAuthenticated ? _loadAuthenticatedData() : _loadPublicData(),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _lang = _lang == 'en' ? 'hi' : 'en'),
+                  child: Text(
+                    _lang == 'en' ? 'हिन्दी' : 'English',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Toggle Dark Mode',
+                  icon: Icon(_darkMode ? Icons.light_mode : Icons.dark_mode),
+                  onPressed: () => setState(() => _darkMode = !_darkMode),
+                ),
+              ],
             ),
-          ],
-        ),
-        bottomNavigationBar: _isAuthenticated
-            ? NavigationBar(
-                selectedIndex: _tabIndex,
-                onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-                destinations: [
-                  NavigationDestination(
-                    icon: const Icon(Icons.badge_outlined),
-                    label: DbesStrings.get(_lang, 'tabHome'),
+            body: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  color: const Color(0xFFFEF3C7),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Text(
+                    DbesStrings.get(_lang, 'demoBanner'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF78350F),
+                    ),
                   ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.event_note),
-                    label: DbesStrings.get(_lang, 'tabElections'),
+                ),
+                if (_statusMessage != null)
+                  MaterialBanner(
+                    content: Text(_statusMessage!, style: const TextStyle(fontSize: 12)),
+                    actions: [
+                      TextButton(
+                        onPressed: () => setState(() => _statusMessage = null),
+                        child: const Text('Dismiss'),
+                      ),
+                    ],
                   ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.gavel_outlined),
-                    label: DbesStrings.get(_lang, 'tabGrievance'),
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.settings_accessibility),
-                    label: DbesStrings.get(_lang, 'tabSettings'),
-                  ),
-                ],
-              )
-            : null,
+                if (_loading) const LinearProgressIndicator(),
+                Expanded(child: activeView),
+              ],
+            ),
+            bottomNavigationBar: _isAuthenticated && !isWideScreen
+                ? NavigationBar(
+                    selectedIndex: _tabIndex,
+                    onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+                    destinations: navSpecs
+                        .map((n) => NavigationDestination(icon: Icon(n.icon), label: n.label))
+                        .toList(),
+                  )
+                : null,
+          );
+        },
       ),
     );
   }

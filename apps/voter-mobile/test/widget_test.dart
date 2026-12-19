@@ -45,4 +45,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(DbesStrings.get('hi', 'appTitle')), findsOneWidget);
   });
+
+  testWidgets('DBES Voter renders cleanly on 1280x800 Desktop layout', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const DbesVoterApp());
+    expect(find.text('Password Login'), findsOneWidget);
+    expect(find.text('Connect & Sync Server'), findsOneWidget);
+  });
 }

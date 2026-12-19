@@ -1,9 +1,36 @@
 {
   "name": "DBES Voter (Demo)",
   "short_name": "DBES Voter",
+  "id": "/",
+  "scope": "/",
   "start_url": ".",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0F2942",
   "theme_color": "#0F2942",
-  "description": "Digital Bar Election System Advocate Application (Fictional Demonstration Only)"
+  "description": "Digital Bar Election System Advocate Application for Web, Mobile & Desktop (Fictional Demonstration Only — No Live Voting)",
+  "icons": [
+    {
+      "src": "icons/Icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/Icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

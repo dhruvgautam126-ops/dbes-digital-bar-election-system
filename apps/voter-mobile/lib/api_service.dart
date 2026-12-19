@@ -24,7 +24,12 @@ class DbesVoterApi {
       final host = Uri.base.host.isNotEmpty ? Uri.base.host : '127.0.0.1';
       return 'http://$host:8000/api/v1';
     }
-    // Default laptop Wi-Fi LAN server address for Android APKs (editable in app UI)
+    if (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      return 'http://127.0.0.1:8000/api/v1';
+    }
+    // Default laptop Wi-Fi LAN server address for Android/iOS mobile apps (editable in app UI)
     return 'http://192.168.1.6:8000/api/v1';
   }
 

@@ -255,8 +255,9 @@ def _launch_app_services(*, bind_host: str, restart: bool) -> None:
     specs = [
         ("backend", 8000, [uvicorn_exe, "app.main:app", "--host", bind_host, "--port", "8000"], ROOT / "backend"),
         ("public", 3001, ["npm.cmd", "--workspace=@dbes/public-portal", "run", portal_script], ROOT),
-        ("scrutiny", 3002, ["npm.cmd", "--workspace=@dbes/scrutiny-portal", "run", portal_script], ROOT),
-        ("admin", 3003, ["npm.cmd", "--workspace=@dbes/admin-portal", "run", portal_script], ROOT),
+        # Scrutiny and Admin always bind strictly to Desktop loopback (127.0.0.1)
+        ("scrutiny", 3002, ["npm.cmd", "--workspace=@dbes/scrutiny-portal", "run", "start"], ROOT),
+        ("admin", 3003, ["npm.cmd", "--workspace=@dbes/admin-portal", "run", "start"], ROOT),
         (
             "voter",
             3004,
@@ -287,13 +288,14 @@ def cmd_start_all(restart: bool = False) -> None:
 def cmd_start_lan(restart: bool = True) -> None:
     lan_ip = _detect_lan_ip()
     _launch_app_services(bind_host="0.0.0.0", restart=restart)
-    print("\n--- DBES Laptop Wi-Fi LAN Server URLs (Same Wi-Fi Phones & Browsers) ---")
+    print("\n--- DBES Desktop-Only Restricted Portals (127.0.0.1 Loopback Only) ---")
+    print("  DBES Scrutiny Portal: http://127.0.0.1:3002")
+    print("  DBES Audit & Admin  : http://127.0.0.1:3003")
+    print("\n--- DBES Voter & Public Network URLs (Mobile APK, Web PWA & Desktop) ---")
     print(f"  FastAPI Backend API : http://{lan_ip}:8000/docs")
     print(f"  DBES Public Portal  : http://{lan_ip}:3001")
-    print(f"  DBES Scrutiny Portal: http://{lan_ip}:3002")
-    print(f"  DBES Audit & Admin  : http://{lan_ip}:3003")
-    print(f"  DBES Voter (Web)    : http://{lan_ip}:3004")
-    print("Note: If another phone on Wi-Fi cannot connect, allow inbound TCP ports 8000,3001-3004 in Windows Defender Firewall.")
+    print(f"  DBES Voter Web/PWA  : http://{lan_ip}:3004")
+    print("Note: If another phone on Wi-Fi cannot connect to 8000/3001/3004, allow inbound TCP ports 8000,3001,3004 in Windows Defender Firewall.")
 
 
 def cmd_build_apk(api_url: str | None = None) -> None:

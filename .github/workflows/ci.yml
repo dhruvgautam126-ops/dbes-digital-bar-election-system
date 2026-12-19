@@ -56,22 +56,70 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Flutter analyze, test, and build demo APK
+      - name: Flutter analyze, test, Web PWA, and Android APK
         working-directory: apps/voter-mobile
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
+          flutter build web --release
           flutter build apk --release --dart-define=DBES_API_URL=http://127.0.0.1:8000/api/v1
       - name: Upload DBES Voter Demo APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: dbes-voter-demo-apk
           path: apps/voter-mobile/build/app/outputs/flutter-apk/app-release.apk
+      - name: Upload DBES Voter Web PWA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbes-voter-web-pwa
+          path: apps/voter-mobile/build/web
+
+  flutter-voter-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Build Windows Desktop DBES Voter
+        working-directory: apps/voter-mobile
+        run: |
+          flutter pub get
+          flutter build windows --release --dart-define=DBES_API_URL=http://127.0.0.1:8000/api/v1
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath ..\..\dbes-voter-windows-x64.zip -Force
+      - name: Upload DBES Voter Windows Desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbes-voter-windows-desktop
+          path: dbes-voter-windows-x64.zip
+
+  flutter-voter-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK & desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Build Linux Desktop DBES Voter
+        working-directory: apps/voter-mobile
+        run: |
+          flutter pub get
+          flutter build linux --release --dart-define=DBES_API_URL=http://127.0.0.1:8000/api/v1
+          tar -czf ../../dbes-voter-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+      - name: Upload DBES Voter Linux Desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbes-voter-linux-desktop
+          path: dbes-voter-linux-x64.tar.gz
