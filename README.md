@@ -138,6 +138,7 @@ DBES/
 ## Documentation Index
 
 - [Test & Verification Report](documentation/TEST_AND_VERIFICATION_REPORT.md)
+- [7-Seat x 28K Simulation & Load Benchmark Report](documentation/SIMULATION_28K_BENCHMARK_REPORT.md)
 - [Project Status Report](documentation/PROJECT_STATUS.md)
 - [Project Overview](documentation/PROJECT_OVERVIEW.md)
 - [Project Architecture & Diagrams](documentation/PROJECT_ARCHITECTURE.md) | [Mermaid Diagrams](documentation/diagrams/SYSTEM_ARCHITECTURE.md)

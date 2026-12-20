@@ -24,6 +24,7 @@ from app.public.router import router as public_router
 from app.reporting.router import router as reporting_router
 from app.results.router import router as results_router
 from app.scrutiny.router import router as scrutiny_router
+from app.simulations.router import router as simulations_router
 from app.users.router import router as users_router
 
 
@@ -97,6 +98,7 @@ def create_app() -> FastAPI:
         reporting_router,
         admin_router,
         public_router,
+        simulations_router,
     ):
         app.include_router(router, prefix="/api/v1")
 

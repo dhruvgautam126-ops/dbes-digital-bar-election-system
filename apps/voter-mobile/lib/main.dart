@@ -41,6 +41,8 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
   List<dynamic> _appeals = [];
   List<dynamic> _notifications = [];
   List<dynamic> _nominations = [];
+  Map<String, dynamic>? _simulation;
+  final Map<String, String> _simSelections = {};
   String? _mfaSecretPreview;
 
   // Server connection (LAN IP for Android APK or localhost for web)
@@ -116,6 +118,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _api.getPublicCandidates(),
         _api.getPublicNotices(),
         _api.getMyNominations().catchError((_) => <dynamic>[]),
+        _api.getSevenSeatSimulation().catchError((_) => <String, dynamic>{}),
       ]);
       if (!mounted) return;
       setState(() {
@@ -127,6 +130,8 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _candidates = results[5] as List<dynamic>;
         _notices = results[6] as List<dynamic>;
         _nominations = results[7] as List<dynamic>;
+        final sim = results[8] as Map<String, dynamic>;
+        if (sim.isNotEmpty) _simulation = sim;
       });
     } catch (_) {}
   }
@@ -137,12 +142,15 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _api.getPublicElections(),
         _api.getPublicCandidates(),
         _api.getPublicNotices(),
+        _api.getSevenSeatSimulation().catchError((_) => <String, dynamic>{}),
       ]);
       if (!mounted) return;
       setState(() {
-        _elections = results[0];
-        _candidates = results[1];
-        _notices = results[2];
+        _elections = results[0] as List<dynamic>;
+        _candidates = results[1] as List<dynamic>;
+        _notices = results[2] as List<dynamic>;
+        final sim = results[3] as Map<String, dynamic>;
+        if (sim.isNotEmpty) _simulation = sim;
       });
     } catch (_) {}
   }
@@ -159,6 +167,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _api.getPublicCandidates(),
         _api.getPublicNotices(),
         _api.getMyNominations().catchError((_) => <dynamic>[]),
+        _api.getSevenSeatSimulation().catchError((_) => <String, dynamic>{}),
       ]);
       if (!mounted) return;
       final adv = results[0] as Map<String, dynamic>;
@@ -177,6 +186,8 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
         _candidates = results[5] as List<dynamic>;
         _notices = results[6] as List<dynamic>;
         _nominations = results[7] as List<dynamic>;
+        final sim = results[8] as Map<String, dynamic>;
+        if (sim.isNotEmpty) _simulation = sim;
         if (_nomElectionId == null && _elections.isNotEmpty) {
           _nomElectionId = _elections.first['id']?.toString();
         }
@@ -454,6 +465,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
           final navSpecs = [
             (icon: Icons.badge_outlined, label: DbesStrings.get(_lang, 'tabHome')),
             (icon: Icons.event_note, label: DbesStrings.get(_lang, 'tabElections')),
+            (icon: Icons.poll_outlined, label: DbesStrings.get(_lang, 'tabSimulator')),
             (icon: Icons.gavel_outlined, label: DbesStrings.get(_lang, 'tabGrievance')),
             (icon: Icons.settings_accessibility, label: DbesStrings.get(_lang, 'tabSettings')),
           ];
@@ -827,10 +839,232 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
       case 1:
         return _buildElectionsTab();
       case 2:
+        return _buildSimulatorTab();
+      case 3:
         return _buildComplaintsAndAppealsTab();
       default:
         return _buildSettingsTab();
     }
+  }
+
+  Future<void> _handleSimAction(Map<String, dynamic> payload) async {
+    await _runAsyncAction(() async {
+      final resp = await _api.runInteractiveSimulation(payload);
+      setState(() {
+        _simulation = Map<String, dynamic>.from(resp['simulation'] as Map);
+        _statusMessage = resp['message_en']?.toString() ?? 'Simulation updated.';
+      });
+    });
+  }
+
+  Widget _buildSimulatorTab() {
+    final sim = _simulation;
+    if (sim == null || sim.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('7-Seat x 4,000-Voter Simulation unavailable or still loading.'),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => _runAsyncAction(() async {
+                  final res = await _api.getSevenSeatSimulation();
+                  setState(() => _simulation = res);
+                }),
+                child: const Text('Reload 7-Seat Simulator'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final seats = (sim['seats'] as List<dynamic>? ?? []);
+    final bench = (sim['benchmark_summary'] as Map<String, dynamic>? ?? {});
+    final p2 = (bench['phase2_multi_worker_28k'] as Map<String, dynamic>? ?? {});
+    final selectionsList = _simSelections.entries
+        .map((e) => {'seat_code': e.key, 'candidate_id': e.value})
+        .toList();
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          color: const Color(0xFFFFFBEB),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _lang == 'hi'
+                      ? (sim['title_hi']?.toString() ?? '7-सीट सिमुलेशन')
+                      : (sim['title_en']?.toString() ?? '7-Seat Simulation'),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF78350F)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _lang == 'hi'
+                      ? (sim['disclaimer_hi']?.toString() ?? '')
+                      : (sim['disclaimer_en']?.toString() ?? ''),
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF78350F)),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Chip(label: Text('Seats: ${sim['seats_count']} (4 cand/seat)')),
+                    Chip(label: Text('Simulated: ${sim['total_simulated_cast']} / ${sim['total_target_voters']}')),
+                    if (p2['voter_throughput_vps'] != null || p2['throughput_rps'] != null)
+                      Chip(
+                        label: Text(
+                          p2['voter_throughput_vps'] != null
+                              ? '28K Speed: ${p2['voter_throughput_vps']} votes/s'
+                              : '28K Speed: ${p2['throughput_rps']} req/s (p95 ${p2['p95_ms']}ms)',
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: (_loading || selectionsList.isEmpty)
+                      ? null
+                      : () => _handleSimAction({'action': 'my_pass', 'selections': selectionsList}),
+                  style: FilledButton.styleFrom(backgroundColor: DbesTheme.navyPrimary),
+                  icon: const Icon(Icons.how_to_vote_outlined, size: 18),
+                  label: Text('Simulate My Pick (${selectionsList.length}/7)'),
+                ),
+                OutlinedButton(
+                  onPressed: _loading
+                      ? null
+                      : () => _handleSimAction({'action': 'simulate_cohort', 'seat_code': 'ALL', 'batch_count': 400}),
+                  child: const Text('+400/Seat (+2,800)'),
+                ),
+                OutlinedButton(
+                  onPressed: _loading
+                      ? null
+                      : () => _handleSimAction({'action': 'simulate_cohort', 'seat_code': 'ALL', 'batch_count': 4000}),
+                  child: const Text('Fill All 28K'),
+                ),
+                OutlinedButton(
+                  onPressed: _loading ? null : () => _handleSimAction({'action': 'reset_zero'}),
+                  child: const Text('Reset to 0'),
+                ),
+                OutlinedButton(
+                  onPressed: _loading ? null : () => _handleSimAction({'action': 'restore_baseline'}),
+                  child: const Text('28K Baseline'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...seats.map((rawSeat) {
+          final seat = Map<String, dynamic>.from(rawSeat as Map);
+          final seatCode = seat['post_code'].toString();
+          final cands = (seat['candidates'] as List<dynamic>? ?? []);
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _lang == 'hi' ? seat['post_title_hi'].toString() : seat['post_title_en'].toString(),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                      ),
+                      Text(
+                        '${seat['simulated_cast']} / ${seat['voters_target']}',
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  if (seat['leader_name'] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, bottom: 6),
+                      child: Text(
+                        'Leading: ${seat['leader_name']}',
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF047857), fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ...cands.map((rawCand) {
+                    final cand = Map<String, dynamic>.from(rawCand as Map);
+                    final cId = cand['candidate_id'].toString();
+                    final isPicked = _simSelections[seatCode] == cId;
+                    final pct = ((cand['share_percent'] as num?)?.toDouble() ?? 0.0) / 100.0;
+                    return InkWell(
+                      onTap: () => setState(() => _simSelections[seatCode] = cId),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Semantics(
+                        selected: isPicked,
+                        child: Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isPicked ? DbesTheme.navyPrimary : Theme.of(context).dividerColor,
+                              width: isPicked ? 2 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    isPicked ? Icons.radio_button_checked : Icons.radio_button_off,
+                                    size: 18,
+                                    color: isPicked ? DbesTheme.navyPrimary : Colors.grey,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '#${cand['ballot_serial_demo']} ${_lang == 'hi' ? cand['name_hi'] : cand['name']}',
+                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${cand['simulated_count']} (${cand['share_percent']}%)',
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 5),
+                              LinearProgressIndicator(value: pct.clamp(0.0, 1.0)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          );
+        }),
+      ],
+    );
   }
 
   Widget _buildProfileAndDocsTab() {

@@ -14,6 +14,7 @@ from app.nominations.models import Nomination
 from app.notifications.models import Notification
 from app.results.models import CertifiedResult, TallyRun
 from app.scrutiny.models import Objection, ScrutinyReview
+from app.simulations.models import SimulationInteractiveEvent, SimulationScenario
 from app.users.models import (
     ElectionOfficer,
     Permission,
@@ -47,6 +48,8 @@ __all__ = [
     "RolePermission",
     "ScrutinyReview",
     "SecurityEvent",
+    "SimulationInteractiveEvent",
+    "SimulationScenario",
     "SystemSetting",
     "TallyRun",
     "User",

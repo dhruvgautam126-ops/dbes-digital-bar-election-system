@@ -282,4 +282,22 @@ class DbesVoterApi {
         .timeout(_reqTimeout);
     return await _handleResponse(resp) as Map<String, dynamic>;
   }
+
+  Future<Map<String, dynamic>> getSevenSeatSimulation() async {
+    final resp = await http
+        .get(Uri.parse('$baseUrl/simulations/7-seats'), headers: _headers(withJson: false))
+        .timeout(_reqTimeout);
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> runInteractiveSimulation(Map<String, dynamic> body) async {
+    final resp = await http
+        .post(
+          Uri.parse('$baseUrl/simulations/7-seats/interactive'),
+          headers: _headers(),
+          body: jsonEncode(body),
+        )
+        .timeout(_reqTimeout);
+    return await _handleResponse(resp) as Map<String, dynamic>;
+  }
 }

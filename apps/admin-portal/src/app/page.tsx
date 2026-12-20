@@ -5,12 +5,14 @@ import {
   ApiClientError,
   DbesCrestSvg,
   PortalShell,
+  SevenSeatSimulationBoard,
   StatCard,
   StatusBadge,
   dbesFetch,
   getApiBaseUrl,
   tCommon,
   type LanguageCode,
+  type SimulationScenarioData,
 } from "@dbes/ui-design-system";
 
 interface AuthUser {
@@ -139,6 +141,7 @@ export default function AdminPortalPage() {
       created_at: string;
     }>
   >([]);
+  const [simulationData, setSimulationData] = useState<SimulationScenarioData | null>(null);
 
   // Forms
   const [newElecCode, setNewElecCode] = useState("");
@@ -213,6 +216,8 @@ export default function AdminPortalPage() {
         setTallyRuns(runs);
         setCertResults(certs);
       }
+      const sim = await dbesFetch<SimulationScenarioData>("/simulations/7-seats").catch(() => null);
+      setSimulationData(sim);
       setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
     },
     [user]
@@ -454,6 +459,23 @@ export default function AdminPortalPage() {
     }
   }
 
+  async function handleSimulationAction(payload: Record<string, unknown>) {
+    if (!token) return;
+    setBusy(true);
+    try {
+      const resp = await dbesFetch<{ message_en: string; simulation: SimulationScenarioData }>(
+        "/simulations/7-seats/interactive",
+        { method: "POST", token, body: JSON.stringify(payload) }
+      );
+      setSimulationData(resp.simulation);
+      setBanner(resp.message_en);
+    } catch (err) {
+      setBanner((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleDownloadAudit(kind: "csv" | "pdf") {
     if (!token) return;
     const jurQ = selectedJurId ? `?jurisdiction_id=${selectedJurId}` : "";
@@ -476,6 +498,7 @@ export default function AdminPortalPage() {
     { id: "oversight", labelEn: "Complaint Oversight", labelHi: "शिकायत पर्यवेक्षण" },
     { id: "corrections", labelEn: "Dual Corrections", labelHi: "द्वैध सुधार अनुरोध" },
     { id: "certification", labelEn: "Result Certification", labelHi: "परिणाम प्रमाणन (डेमो)" },
+    { id: "simulation", labelEn: "7-Seat Simulation (28K)", labelHi: "7-सीट सिमुलेशन (28K)" },
     { id: "audit", labelEn: "Audit & Security", labelHi: "ऑडिट एवं सुरक्षा" },
   ];
 
@@ -998,6 +1021,23 @@ export default function AdminPortalPage() {
             ))}
           </div>
         </div>
+      ) : null}
+
+      {activeTab === "simulation" ? (
+        <SevenSeatSimulationBoard
+          data={simulationData}
+          lang={lang}
+          interactiveEnabled={true}
+          busy={busy}
+          onRunCohort={(seatCode, batchCount) =>
+            handleSimulationAction({ action: "simulate_cohort", seat_code: seatCode, batch_count: batchCount })
+          }
+          onResetZero={() => handleSimulationAction({ action: "reset_zero" })}
+          onRestoreBaseline={() => handleSimulationAction({ action: "restore_baseline" })}
+          onSubmitInteractivePass={(selections) =>
+            handleSimulationAction({ action: "my_pass", selections })
+          }
+        />
       ) : null}
 
       {activeTab === "audit" ? (

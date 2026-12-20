@@ -1,0 +1,378 @@
+{
+  "status": "verified_passed",
+  "ran_at": "2026-12-20T06:32:54.820330+00:00",
+  "database_isolated": "dbes_sim_bench",
+  "seats_count": 7,
+  "candidates_per_seat": 4,
+  "total_candidates": 28,
+  "voters_per_seat": 4000,
+  "total_voters_configured": 28000,
+  "total_selections_recorded": 28000,
+  "all_seats_exact_4000": true,
+  "duplicate_probes_sent": 350,
+  "duplicates_blocked_db": 350,
+  "phase1_single_worker": {
+    "requests_total": 350,
+    "voters_processed": 350,
+    "concurrency": 20,
+    "workers_count": 1,
+    "duration_seconds": 53.35,
+    "throughput_rps": 6.6,
+    "voter_throughput_vps": 6.6,
+    "status_201_accepted": 350,
+    "status_409_duplicates_blocked": 0,
+    "other_status_counts": {},
+    "network_errors": 0,
+    "p50_ms": 2222.5,
+    "p95_ms": 7317.7,
+    "p99_ms": 10400.91,
+    "max_ms": 11521.1,
+    "avg_ms": 2875.03
+  },
+  "phase2_multi_worker_28k": {
+    "requests_total": 277,
+    "voters_processed": 27650,
+    "concurrency": 16,
+    "workers_count": 2,
+    "duration_seconds": 36.86,
+    "throughput_rps": 7.5,
+    "voter_throughput_vps": 750.1,
+    "status_201_accepted": 277,
+    "status_409_duplicates_blocked": 0,
+    "other_status_counts": {},
+    "network_errors": 0,
+    "p50_ms": 1820.01,
+    "p95_ms": 3617.04,
+    "p99_ms": 4881.72,
+    "max_ms": 5763.97,
+    "avg_ms": 1980.62
+  },
+  "per_seat_winners": [
+    {
+      "seat_code": "SEAT-1",
+      "title_en": "Seat 1 \u2014 President",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Arvind Pratap Singh (Sim Demo)",
+      "winner_votes": 1464
+    },
+    {
+      "seat_code": "SEAT-2",
+      "title_en": "Seat 2 \u2014 Senior Vice President",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Devendra Kaushik (Sim Demo)",
+      "winner_votes": 1336
+    },
+    {
+      "seat_code": "SEAT-3",
+      "title_en": "Seat 3 \u2014 Vice President",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Saurabh Verma (Sim Demo)",
+      "winner_votes": 1438
+    },
+    {
+      "seat_code": "SEAT-4",
+      "title_en": "Seat 4 \u2014 General Secretary",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Vikramaditya Joshi (Sim Demo)",
+      "winner_votes": 1576
+    },
+    {
+      "seat_code": "SEAT-5",
+      "title_en": "Seat 5 \u2014 Joint Secretary",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Naveen Tyagi (Sim Demo)",
+      "winner_votes": 1202
+    },
+    {
+      "seat_code": "SEAT-6",
+      "title_en": "Seat 6 \u2014 Treasurer",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Rajeev Garg (Sim Demo)",
+      "winner_votes": 1423
+    },
+    {
+      "seat_code": "SEAT-7",
+      "title_en": "Seat 7 \u2014 Library & Welfare Secretary",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Alok Srivastav (Sim Demo)",
+      "winner_votes": 1317
+    }
+  ],
+  "verdict_en": "PostgreSQL ('dbes_sim_bench') recorded and reconciled all 28,000 simulated votes (4,000/seat x 7 seats, 350/350 duplicates rejected). Single-voter HTTP baseline sustained 6.6 req/s (p95=7317.7ms); 2-worker batched cohort execution processed 27,650 voters in 36.86s (750.1 voters/s). Production 4,000-concurrent-user events should run behind Nginx + Gunicorn/Uvicorn multi-workers + PgBouncer (never single laptop Wi-Fi).",
+  "verdict_hi": "\u092a\u0943\u0925\u0915 PostgreSQL ('dbes_sim_bench') \u0928\u0947 \u0938\u092d\u0940 28,000 \u0938\u093f\u092e\u0941\u0932\u0947\u091f\u0947\u0921 \u092e\u0924 (4,000/\u0938\u0940\u091f x 7 \u0938\u0940\u091f\u0947\u0902, 350/350 \u0921\u0941\u092a\u094d\u0932\u093f\u0915\u0947\u091f \u0905\u0935\u0930\u0941\u0926\u094d\u0927) \u0938\u092b\u0932\u0924\u093e\u092a\u0942\u0930\u094d\u0935\u0915 \u092a\u094d\u0930\u094b\u0938\u0947\u0938 \u0915\u093f\u090f\u0964",
+  "per_seat_breakdown": [
+    {
+      "seat_no": 1,
+      "seat_code": "SEAT-1",
+      "title_en": "Seat 1 \u2014 President",
+      "title_hi": "\u0938\u0940\u091f 1 \u2014 \u0905\u0927\u094d\u092f\u0915\u094d\u0937",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Arvind Pratap Singh (Sim Demo)",
+      "winner_votes": 1464,
+      "candidates": [
+        {
+          "candidate_id": "fa4deeae-2153-4f81-ad5b-5dcb4cbc354a",
+          "serial": 1,
+          "name": "Adv. Arvind Pratap Singh (Sim Demo)",
+          "votes_simulated": 1464,
+          "share_percent": 36.6
+        },
+        {
+          "candidate_id": "7c718cd6-a366-4545-906c-5c427f48a5d5",
+          "serial": 2,
+          "name": "Adv. Shalini Deshmukh (Sim Demo)",
+          "votes_simulated": 1042,
+          "share_percent": 26.05
+        },
+        {
+          "candidate_id": "71d07976-a5d6-485d-897c-9e38d3b5328a",
+          "serial": 3,
+          "name": "Adv. Rakeshwar Mishra (Sim Demo)",
+          "votes_simulated": 903,
+          "share_percent": 22.57
+        },
+        {
+          "candidate_id": "bb826eb0-b2fa-4dd6-b335-cd3b9887521c",
+          "serial": 4,
+          "name": "Adv. Farhan Siddiqui (Sim Demo)",
+          "votes_simulated": 591,
+          "share_percent": 14.77
+        }
+      ]
+    },
+    {
+      "seat_no": 2,
+      "seat_code": "SEAT-2",
+      "title_en": "Seat 2 \u2014 Senior Vice President",
+      "title_hi": "\u0938\u0940\u091f 2 \u2014 \u0935\u0930\u093f\u0937\u094d\u0920 \u0909\u092a\u093e\u0927\u094d\u092f\u0915\u094d\u0937",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Devendra Kaushik (Sim Demo)",
+      "winner_votes": 1336,
+      "candidates": [
+        {
+          "candidate_id": "b2b9c043-85a4-41fc-b114-e0811fe2000c",
+          "serial": 1,
+          "name": "Adv. Devendra Kaushik (Sim Demo)",
+          "votes_simulated": 1336,
+          "share_percent": 33.4
+        },
+        {
+          "candidate_id": "d5010f0e-7e69-4a42-b664-a3c2b1f33cf9",
+          "serial": 2,
+          "name": "Adv. Vandana Tiwari (Sim Demo)",
+          "votes_simulated": 1228,
+          "share_percent": 30.7
+        },
+        {
+          "candidate_id": "8c38fe77-4e5a-48ab-9097-926d8549a734",
+          "serial": 3,
+          "name": "Adv. Harish Chander Gupta (Sim Demo)",
+          "votes_simulated": 886,
+          "share_percent": 22.15
+        },
+        {
+          "candidate_id": "19707d5d-8571-4775-854c-6a48b05ae90e",
+          "serial": 4,
+          "name": "Adv. Meera Krishnan (Sim Demo)",
+          "votes_simulated": 550,
+          "share_percent": 13.75
+        }
+      ]
+    },
+    {
+      "seat_no": 3,
+      "seat_code": "SEAT-3",
+      "title_en": "Seat 3 \u2014 Vice President",
+      "title_hi": "\u0938\u0940\u091f 3 \u2014 \u0909\u092a\u093e\u0927\u094d\u092f\u0915\u094d\u0937",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Saurabh Verma (Sim Demo)",
+      "winner_votes": 1438,
+      "candidates": [
+        {
+          "candidate_id": "8ab2750b-b072-4119-b104-c155c655e3dd",
+          "serial": 1,
+          "name": "Adv. Saurabh Verma (Sim Demo)",
+          "votes_simulated": 1438,
+          "share_percent": 35.95
+        },
+        {
+          "candidate_id": "1feecca2-5e8e-464b-93f5-7d20cb637c77",
+          "serial": 2,
+          "name": "Adv. Geeta Chauhan (Sim Demo)",
+          "votes_simulated": 957,
+          "share_percent": 23.93
+        },
+        {
+          "candidate_id": "fbcdaa64-8e0c-41eb-92be-dd8836dcabc5",
+          "serial": 3,
+          "name": "Adv. Mukesh Rawat (Sim Demo)",
+          "votes_simulated": 962,
+          "share_percent": 24.05
+        },
+        {
+          "candidate_id": "1b19dc83-3d4e-44ca-a112-2ef2d00f182e",
+          "serial": 4,
+          "name": "Adv. Pooja Khanna (Sim Demo)",
+          "votes_simulated": 643,
+          "share_percent": 16.07
+        }
+      ]
+    },
+    {
+      "seat_no": 4,
+      "seat_code": "SEAT-4",
+      "title_en": "Seat 4 \u2014 General Secretary",
+      "title_hi": "\u0938\u0940\u091f 4 \u2014 \u092e\u0939\u093e\u0938\u091a\u093f\u0935",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Vikramaditya Joshi (Sim Demo)",
+      "winner_votes": 1576,
+      "candidates": [
+        {
+          "candidate_id": "b5f9008c-a6c8-4641-a4f9-3d1b53a31506",
+          "serial": 1,
+          "name": "Adv. Vikramaditya Joshi (Sim Demo)",
+          "votes_simulated": 1576,
+          "share_percent": 39.4
+        },
+        {
+          "candidate_id": "191363bb-87e6-4309-95b4-cfb670854bbf",
+          "serial": 2,
+          "name": "Adv. Ananya Kulkarni (Sim Demo)",
+          "votes_simulated": 1115,
+          "share_percent": 27.88
+        },
+        {
+          "candidate_id": "7b9eb832-aea7-441e-a676-3e674a451072",
+          "serial": 3,
+          "name": "Adv. Jitendra Tomar (Sim Demo)",
+          "votes_simulated": 725,
+          "share_percent": 18.12
+        },
+        {
+          "candidate_id": "3cb7bd13-9208-4ab5-9ad8-3d5e3f7cb52a",
+          "serial": 4,
+          "name": "Adv. Neha Chaturvedi (Sim Demo)",
+          "votes_simulated": 584,
+          "share_percent": 14.6
+        }
+      ]
+    },
+    {
+      "seat_no": 5,
+      "seat_code": "SEAT-5",
+      "title_en": "Seat 5 \u2014 Joint Secretary",
+      "title_hi": "\u0938\u0940\u091f 5 \u2014 \u0938\u0902\u092f\u0941\u0915\u094d\u0924 \u0938\u091a\u093f\u0935",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Naveen Tyagi (Sim Demo)",
+      "winner_votes": 1202,
+      "candidates": [
+        {
+          "candidate_id": "2fc97db2-efe6-4c80-acb8-334d009a9d0e",
+          "serial": 1,
+          "name": "Adv. Naveen Tyagi (Sim Demo)",
+          "votes_simulated": 1202,
+          "share_percent": 30.05
+        },
+        {
+          "candidate_id": "bf8d0023-91a7-4905-9ad6-ea6cff2cab69",
+          "serial": 2,
+          "name": "Adv. Ritu Bhardwaj (Sim Demo)",
+          "votes_simulated": 1133,
+          "share_percent": 28.32
+        },
+        {
+          "candidate_id": "bef602f8-1f36-43aa-97fb-02094c3d5602",
+          "serial": 3,
+          "name": "Adv. Sameer Qureshi (Sim Demo)",
+          "votes_simulated": 1012,
+          "share_percent": 25.3
+        },
+        {
+          "candidate_id": "a583d5cb-e4d4-4641-9a60-4492b28b208f",
+          "serial": 4,
+          "name": "Adv. Kavya Saxena (Sim Demo)",
+          "votes_simulated": 653,
+          "share_percent": 16.32
+        }
+      ]
+    },
+    {
+      "seat_no": 6,
+      "seat_code": "SEAT-6",
+      "title_en": "Seat 6 \u2014 Treasurer",
+      "title_hi": "\u0938\u0940\u091f 6 \u2014 \u0915\u094b\u0937\u093e\u0927\u094d\u092f\u0915\u094d\u0937",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Rajeev Garg (Sim Demo)",
+      "winner_votes": 1423,
+      "candidates": [
+        {
+          "candidate_id": "725b802b-a6e2-4b4c-b211-4ee60167380c",
+          "serial": 1,
+          "name": "Adv. Rajeev Garg (Sim Demo)",
+          "votes_simulated": 1423,
+          "share_percent": 35.58
+        },
+        {
+          "candidate_id": "7f2c18ab-ec94-4a51-a127-f4b538a8d97b",
+          "serial": 2,
+          "name": "Adv. Swati Bansal (Sim Demo)",
+          "votes_simulated": 1057,
+          "share_percent": 26.42
+        },
+        {
+          "candidate_id": "d4a3baa4-de19-42a1-8617-9ca6faf5a641",
+          "serial": 3,
+          "name": "Adv. Pankaj Mittal (Sim Demo)",
+          "votes_simulated": 856,
+          "share_percent": 21.4
+        },
+        {
+          "candidate_id": "2f5317ab-3010-4ed1-b36a-7ebbefe72051",
+          "serial": 4,
+          "name": "Adv. Deepika Chauhan (Sim Demo)",
+          "votes_simulated": 664,
+          "share_percent": 16.6
+        }
+      ]
+    },
+    {
+      "seat_no": 7,
+      "seat_code": "SEAT-7",
+      "title_en": "Seat 7 \u2014 Library & Welfare Secretary",
+      "title_hi": "\u0938\u0940\u091f 7 \u2014 \u092a\u0941\u0938\u094d\u0924\u0915\u093e\u0932\u092f \u090f\u0935\u0902 \u0915\u0932\u094d\u092f\u093e\u0923 \u0938\u091a\u093f\u0935",
+      "voters_simulated": 4000,
+      "winner_name": "Adv. Alok Srivastav (Sim Demo)",
+      "winner_votes": 1317,
+      "candidates": [
+        {
+          "candidate_id": "05877743-5342-467f-ac10-c2ca85342620",
+          "serial": 1,
+          "name": "Adv. Alok Srivastav (Sim Demo)",
+          "votes_simulated": 1317,
+          "share_percent": 32.92
+        },
+        {
+          "candidate_id": "17be8736-04da-4f5a-a861-3c07d0bea5a6",
+          "serial": 2,
+          "name": "Adv. Niharika Rai (Sim Demo)",
+          "votes_simulated": 1113,
+          "share_percent": 27.82
+        },
+        {
+          "candidate_id": "41cd131e-248b-4749-92fa-3a473a64c3cf",
+          "serial": 3,
+          "name": "Adv. Tarun Malhotra (Sim Demo)",
+          "votes_simulated": 896,
+          "share_percent": 22.4
+        },
+        {
+          "candidate_id": "addbebfe-6e8f-4468-8f64-1016f0982a7e",
+          "serial": 4,
+          "name": "Adv. Sunidhi Yadav (Sim Demo)",
+          "votes_simulated": 674,
+          "share_percent": 16.85
+        }
+      ]
+    }
+  ]
+}

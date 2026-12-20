@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     dbes_database_url: str = Field(
         default="postgresql+psycopg://dbes_app@127.0.0.1:55432/dbes_demo"
     )
+    dbes_db_pool_size: int = 10
+    dbes_db_max_overflow: int = 20
     dbes_jwt_secret_key: str = Field(default_factory=lambda: _EPHEMERAL_DEV_JWT)
     dbes_jwt_algorithm: str = "HS256"
     dbes_access_token_expire_minutes: int = 30

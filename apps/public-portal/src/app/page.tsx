@@ -3,11 +3,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   PortalShell,
+  SevenSeatSimulationBoard,
   StatCard,
   StatusBadge,
   dbesFetch,
   tCommon,
   type LanguageCode,
+  type SimulationScenarioData,
 } from "@dbes/ui-design-system";
 
 interface PublicJurisdiction {
@@ -103,6 +105,7 @@ export default function PublicPortalPage() {
   const [selectedCandidate, setSelectedCandidate] = useState<PublicCandidate | null>(null);
   const [notices, setNotices] = useState<PublicNotice[]>([]);
   const [results, setResults] = useState<PublicResult[]>([]);
+  const [simulationData, setSimulationData] = useState<SimulationScenarioData | null>(null);
 
   const [selectedRollElecId, setSelectedRollElecId] = useState<string>("");
   const [rollSearch, setRollSearch] = useState("");
@@ -122,7 +125,7 @@ export default function PublicPortalPage() {
 
   const loadPublic = useCallback(async () => {
     const jurParam = jurFilter ? `?jurisdiction_code=${jurFilter}` : "";
-    const [ov, elecs, cands, nots, ress] = await Promise.all([
+    const [ov, elecs, cands, nots, ress, sim] = await Promise.all([
       dbesFetch<{ jurisdictions: PublicJurisdiction[] }>("/public/overview"),
       dbesFetch<PublicElection[]>(`/public/elections${jurParam}`),
       dbesFetch<PublicCandidate[]>(
@@ -132,12 +135,14 @@ export default function PublicPortalPage() {
         `/public/notices${jurParam}${searchTerm ? `${jurParam ? "&" : "?"}search=${encodeURIComponent(searchTerm)}` : ""}`
       ),
       dbesFetch<PublicResult[]>(`/public/results${jurParam}`),
+      dbesFetch<SimulationScenarioData>("/simulations/7-seats").catch(() => null),
     ]);
     setJurisdictions(ov.jurisdictions);
     setElections(elecs);
     setCandidates(cands);
     setNotices(nots.items);
     setResults(ress);
+    setSimulationData(sim);
     const activeRollElec = selectedRollElecId || elecs[0]?.id || "";
     if (elecs.length > 0 && !selectedRollElecId) {
       setSelectedRollElecId(elecs[0].id);
@@ -195,6 +200,7 @@ export default function PublicPortalPage() {
     { id: "schedule", labelEn: "Schedule & Calendar", labelHi: "निर्वाचन कार्यक्रम" },
     { id: "candidates", labelEn: "Candidate Directory", labelHi: "प्रत्याशी निर्देशिका" },
     { id: "voter_roll", labelEn: "Authorized Voter Roll", labelHi: "अधिकृत मतदाता सूची" },
+    { id: "simulation", labelEn: "7-Seat Simulation (28K)", labelHi: "7-सीट सिमुलेशन (28K)" },
     { id: "results", labelEn: "Results & Archive", labelHi: "परिणाम एवं अभिलेख" },
     { id: "notices", labelEn: "Notices & Downloads", labelHi: "सूचनाएँ एवं डाउनलोड" },
   ];
@@ -429,6 +435,10 @@ export default function PublicPortalPage() {
             )
           ) : null}
         </div>
+      ) : null}
+
+      {activeTab === "simulation" ? (
+        <SevenSeatSimulationBoard data={simulationData} lang={lang} interactiveEnabled={false} />
       ) : null}
 
       {activeTab === "results" ? (

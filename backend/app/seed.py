@@ -28,6 +28,7 @@ from app.nominations.models import Nomination
 from app.notifications.models import Notification
 from app.results.models import CertifiedResult, TallyRun
 from app.scrutiny.models import Objection, ScrutinyReview
+from app.simulations.service import ensure_seven_seat_simulation_seeded
 from app.users.models import (
     ElectionOfficer,
     Permission,
@@ -279,7 +280,10 @@ def seed_all(db: Session, write_credentials_sheet: bool = True) -> dict:
     # Check if already seeded
     existing_election = db.execute(select(Election).where(Election.code == "GBA-DEMO-2026")).scalar_one_or_none()
     if existing_election:
-        return {"already_seeded": True, "gba_id": str(gba.id), "bcup_id": str(bcup.id)}
+        sim_res = ensure_seven_seat_simulation_seeded(db, jurisdiction=gba)
+        if not sim_res.get("already_seeded"):
+            db.commit()
+        return {"already_seeded": True, "gba_id": str(gba.id), "bcup_id": str(bcup.id), "simulation": sim_res}
 
     # 2. Rulesets (distinct GBA vs BCUP rules)
     gba_rules = ElectionRuleset(
@@ -839,6 +843,13 @@ def seed_all(db: Session, write_credentials_sheet: bool = True) -> dict:
         )
     )
 
+    ensure_seven_seat_simulation_seeded(
+        db,
+        jurisdiction=gba,
+        ruleset=gba_rules,
+        scrutiny_user=gba_scrutiny,
+        admin_user=gba_admin,
+    )
     record_security_event(
         db,
         event_type="seed_initialized",

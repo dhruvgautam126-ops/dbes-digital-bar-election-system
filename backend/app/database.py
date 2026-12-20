@@ -54,8 +54,8 @@ def _create_engine():
     return create_engine(
         settings.dbes_database_url,
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
+        pool_size=settings.dbes_db_pool_size,
+        max_overflow=settings.dbes_db_max_overflow,
         future=True,
     )
 
