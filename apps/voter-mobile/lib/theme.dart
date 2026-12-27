@@ -29,6 +29,21 @@ class DbesTheme {
         foregroundColor: Colors.white,
         elevation: 1,
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: highContrast && darkMode ? Colors.amberAccent : navyPrimary,
+          foregroundColor: highContrast && darkMode ? Colors.black : Colors.white,
+          disabledForegroundColor: Colors.white70,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: darkMode ? const Color(0xFFE2E8F0) : navyPrimary,
+          side: BorderSide(
+            color: darkMode ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+          ),
+        ),
+      ),
       cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(

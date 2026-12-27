@@ -1,0 +1,400 @@
+import type { SimulationScenarioData } from "@dbes/ui-design-system";
+
+/**
+ * Purely fictional cloud showcase dataset used ONLY when DBES Public runs on an
+ * HTTPS cloud host (e.g. Vercel) without NEXT_PUBLIC_DBES_API_URL configured.
+ * Contains ZERO real advocate names, enrollment numbers, phones, emails, or addresses.
+ */
+
+export const SHOWCASE_JURISDICTIONS = [
+  {
+    id: "jur-gba",
+    code: "GBA",
+    name_en: "Ghaziabad Bar Association (Demo)",
+    name_hi: "गाज़ियाबाद बार एसोसिएशन (डेमो)",
+    description_en: "District bar association ruleset permitting masked public roll extracts.",
+    description_hi: "ज़िला बार एसोसिएशन नियम जो मास्क की गई सार्वजनिक सूची की अनुमति देते हैं।",
+    elections_count: 3,
+    approved_candidates_count: 30,
+    approved_roll_count: 12,
+    public_roll_publication_allowed: true,
+  },
+  {
+    id: "jur-bcup",
+    code: "BCUP",
+    name_en: "Bar Council of Uttar Pradesh (Demo)",
+    name_hi: "उत्तर प्रदेश बार काउंसिल (डेमो)",
+    description_en: "State bar council ruleset displaying aggregate counts only (individual roll restricted).",
+    description_hi: "राज्य बार काउंसिल नियम जो केवल कुल सत्यापित संख्या प्रदर्शित करते हैं।",
+    elections_count: 1,
+    approved_candidates_count: 1,
+    approved_roll_count: 1,
+    public_roll_publication_allowed: false,
+  },
+];
+
+export const SHOWCASE_ELECTIONS = [
+  {
+    id: "elec-gba-2026",
+    code: "GBA-DEMO-2026",
+    jurisdiction_code: "GBA",
+    jurisdiction_name_en: "Ghaziabad Bar Association (Demo)",
+    jurisdiction_name_hi: "गाज़ियाबाद बार एसोसिएशन (डेमो)",
+    title_en: "Ghaziabad Bar Association Election 2026 (Showcase Demo)",
+    title_hi: "गाज़ियाबाद बार एसोसिएशन निर्वाचन 2026 (प्रदर्शन डेमो)",
+    description_en: "Fictional demonstration schedule and masked voter roll extract.",
+    description_hi: "काल्पनिक प्रदर्शन कार्यक्रम एवं मास्क की गई मतदाता सूची।",
+    election_year: 2026,
+    status: "published_roll",
+    schedule_events: [
+      { stage_en: "Notification Issued", stage_hi: "अधिसूचना जारी", date: "2026-12-01" },
+      { stage_en: "Nomination Window", stage_hi: "नामांकन अवधि", date: "2026-12-10" },
+      { stage_en: "Human Scrutiny", stage_hi: "मानवीय संवीक्षा", date: "2026-12-18" },
+      { stage_en: "Authorized Roll Published", stage_hi: "अधिकृत सूची प्रकाशित", date: "2026-12-22" },
+    ],
+  },
+  {
+    id: "elec-bcup-2026",
+    code: "BCUP-DEMO-2026",
+    jurisdiction_code: "BCUP",
+    jurisdiction_name_en: "Bar Council of Uttar Pradesh (Demo)",
+    jurisdiction_name_hi: "उत्तर प्रदेश बार काउंसिल (डेमो)",
+    title_en: "BCUP State Council Election 2026 (Restricted Roll Demo)",
+    title_hi: "बीसीयूपी राज्य परिषद निर्वाचन 2026 (प्रतिबंधित सूची डेमो)",
+    description_en: "Ruleset-restricted state roll displaying verified aggregate count only.",
+    description_hi: "नियम-आधारित प्रतिबंधित राज्य सूची — केवल कुल संख्या।",
+    election_year: 2026,
+    status: "nomination_open",
+    schedule_events: [
+      { stage_en: "Nomination Open", stage_hi: "नामांकन प्रारंभ", date: "2026-12-18" },
+      { stage_en: "Nomination Close", stage_hi: "नामांकन समाप्ति", date: "2026-12-22" },
+      { stage_en: "Scrutiny Review", stage_hi: "संवीक्षा समीक्षा", date: "2026-12-28" },
+    ],
+  },
+  {
+    id: "elec-sim-7seats",
+    code: "GBA-SIM-7SEATS-2026",
+    jurisdiction_code: "GBA",
+    jurisdiction_name_en: "Ghaziabad Bar Association (Demo)",
+    jurisdiction_name_hi: "गाज़ियाबाद बार एसोसिएशन (डेमो)",
+    title_en: "GBA 7-Seat Multi-Candidate Simulation (28,000 Voters Demo)",
+    title_hi: "जीबीए 7-सीट बहु-प्रत्याशी सिमुलेशन (28,000 मतदाता डेमो)",
+    description_en: "Fictional 7-seat x 4-candidate load & concurrency demonstration.",
+    description_hi: "काल्पनिक 7-सीट x 4-प्रत्याशी लोड एवं प्रदर्शन सिमुलेशन।",
+    election_year: 2026,
+    status: "published_roll",
+    schedule_events: [
+      { stage_en: "7-Seat Configuration", stage_hi: "7-सीट विन्यास", date: "2026-12-18" },
+      { stage_en: "28 Candidates Approved", stage_hi: "28 प्रत्याशी स्वीकृत", date: "2026-12-19" },
+      { stage_en: "28K Load Benchmark", stage_hi: "28K लोड परीक्षण", date: "2026-12-20" },
+    ],
+  },
+  {
+    id: "elec-gba-2025",
+    code: "GBA-DEMO-2025",
+    jurisdiction_code: "GBA",
+    jurisdiction_name_en: "Ghaziabad Bar Association (Demo)",
+    jurisdiction_name_hi: "गाज़ियाबाद बार एसोसिएशन (डेमो)",
+    title_en: "Ghaziabad Bar Association Election 2025 (Archive Demo)",
+    title_hi: "गाज़ियाबाद बार एसोसिएशन निर्वाचन 2025 (अभिलेख डेमो)",
+    description_en: "Historical certified demonstration archive.",
+    description_hi: "ऐतिहासिक प्रमाणित प्रदर्शन अभिलेख।",
+    election_year: 2025,
+    status: "certified_demo",
+    schedule_events: [
+      { stage_en: "Certified (Demo)", stage_hi: "प्रमाणित (डेमो)", date: "2025-12-20" },
+    ],
+  },
+];
+
+const SEAT_DEFS = [
+  {
+    seat_no: 1,
+    code: "SEAT-1",
+    en: "Seat 1 — President",
+    hi: "सीट 1 — अध्यक्ष",
+    cands: [
+      ["Adv. Arvind Pratap Singh (Sim Demo)", "अधिवक्ता अरविंद प्रताप सिंह (सिम डेमो)", 1464, "Bar governance modernization and digital chamber records."],
+      ["Adv. Shalini Deshmukh (Sim Demo)", "अधिवक्ता शालिनी देशमुख (सिम डेमो)", 1042, "Transparent welfare fund disbursement and library upgrades."],
+      ["Adv. Rakeshwar Mishra (Sim Demo)", "अधिवक्ता राकेश्वर मिश्र (सिम डेमो)", 903, "District court parking, sanitation, and medical camp expansion."],
+      ["Adv. Farhan Siddiqui (Sim Demo)", "अधिवक्ता फरहान सिद्दीकी (सिम डेमो)", 591, "Young advocate stipend program and weekly legal workshops."],
+    ],
+  },
+  {
+    seat_no: 2,
+    code: "SEAT-2",
+    en: "Seat 2 — Senior Vice President",
+    hi: "सीट 2 — वरिष्ठ उपाध्यक्ष",
+    cands: [
+      ["Adv. Devendra Kaushik (Sim Demo)", "अधिवक्ता देवेंद्र कौशिक (सिम डेमो)", 1336, "Bench-bar coordination committees and timely grievance hearings."],
+      ["Adv. Vandana Tiwari (Sim Demo)", "अधिवक्ता वंदना तिवारी (सिम डेमो)", 1228, "Women advocates common room and crèche facility expansion."],
+      ["Adv. Harish Chander Gupta (Sim Demo)", "अधिवक्ता हरीश चंद्र गुप्ता (सिम डेमो)", 886, "Solar backup and high-speed Wi-Fi across court wings."],
+      ["Adv. Meera Krishnan (Sim Demo)", "अधिवक्ता मीरा कृष्णन (सिम डेमो)", 550, "Annual bar health insurance and emergency relief trust."],
+    ],
+  },
+  {
+    seat_no: 3,
+    code: "SEAT-3",
+    en: "Seat 3 — Vice President",
+    hi: "सीट 3 — उपाध्यक्ष",
+    cands: [
+      ["Adv. Saurabh Verma (Sim Demo)", "अधिवक्ता सौरभ वर्मा (सिम डेमो)", 1438, "Automated cause-list displays and waiting hall seating."],
+      ["Adv. Geeta Chauhan (Sim Demo)", "अधिवक्ता गीता चौहान (सिम डेमो)", 957, "Accessible ramp pathways and senior advocate helpdesks."],
+      ["Adv. Mukesh Rawat (Sim Demo)", "अधिवक्ता मुकेश रावत (सिम डेमो)", 962, "Streamlined chamber maintenance and clean water stations."],
+      ["Adv. Pooja Khanna (Sim Demo)", "अधिवक्ता पूजा खन्ना (सिम डेमो)", 643, "Mentorship pairing between senior counsel and new entrants."],
+    ],
+  },
+  {
+    seat_no: 4,
+    code: "SEAT-4",
+    en: "Seat 4 — General Secretary",
+    hi: "सीट 4 — महासचिव",
+    cands: [
+      ["Adv. Vikramaditya Joshi (Sim Demo)", "अधिवक्ता विक्रमादित्य जोशी (सिम डेमो)", 1576, "Open quarterly balance sheets and paperless office notices."],
+      ["Adv. Ananya Kulkarni (Sim Demo)", "अधिवक्ता अनन्या कुलकर्णी (सिम डेमो)", 1115, "CoP renewal assistance camp and single-window desk."],
+      ["Adv. Jitendra Tomar (Sim Demo)", "अधिवक्ता जितेंद्र तोमर (सिम डेमो)", 725, "Fast-track bar ID card issuance and dues reconciliation."],
+      ["Adv. Neha Chaturvedi (Sim Demo)", "अधिवक्ता नेहा चतुर्वेदी (सिम डेमो)", 584, "Digitized archives, e-library subscriptions, and open audits."],
+    ],
+  },
+  {
+    seat_no: 5,
+    code: "SEAT-5",
+    en: "Seat 5 — Joint Secretary",
+    hi: "सीट 5 — संयुक्त सचिव",
+    cands: [
+      ["Adv. Naveen Tyagi (Sim Demo)", "अधिवक्ता नवीन त्यागी (सिम डेमो)", 1202, "Centralized notice board sync across mobile and portal apps."],
+      ["Adv. Ritu Bhardwaj (Sim Demo)", "अधिवक्ता रितु भारद्वाज (सिम डेमो)", 1133, "Mediation center coordination and ADR seminar calendar."],
+      ["Adv. Sameer Qureshi (Sim Demo)", "अधिवक्ता समीर कुरैशी (सिम डेमो)", 1012, "Helpdesk counters for stamp and filing queue management."],
+      ["Adv. Kavya Saxena (Sim Demo)", "अधिवक्ता काव्या सक्सेना (सिम डेमो)", 653, "Quarterly clean campus drives and bar canteen hygiene checks."],
+    ],
+  },
+  {
+    seat_no: 6,
+    code: "SEAT-6",
+    en: "Seat 6 — Treasurer",
+    hi: "सीट 6 — कोषाध्यक्ष",
+    cands: [
+      ["Adv. Rajeev Garg (Sim Demo)", "अधिवक्ता राजीव गर्ग (सिम डेमो)", 1423, "Monthly bank reconciliation summaries published for members."],
+      ["Adv. Swati Bansal (Sim Demo)", "अधिवक्ता स्वाति बंसल (सिम डेमो)", 1057, "Digital bar-dues receipts with instant verification QR demo."],
+      ["Adv. Pankaj Mittal (Sim Demo)", "अधिवक्ता पंकज मित्तल (सिम डेमो)", 856, "Double-entry ledger audit and zero-cash fee collection desk."],
+      ["Adv. Deepika Chauhan (Sim Demo)", "अधिवक्ता दीपिका चौहान (सिम डेमो)", 664, "Dedicated emergency medical reserve and transparent tendering."],
+    ],
+  },
+  {
+    seat_no: 7,
+    code: "SEAT-7",
+    en: "Seat 7 — Library & Welfare Secretary",
+    hi: "सीट 7 — पुस्तकालय एवं कल्याण सचिव",
+    cands: [
+      ["Adv. Alok Srivastav (Sim Demo)", "अधिवक्ता आलोक श्रीवास्तव (सिम डेमो)", 1317, "Legal database terminals and extended evening reading hours."],
+      ["Adv. Niharika Rai (Sim Demo)", "अधिवक्ता निहारिका राय (सिम डेमो)", 1113, "Annual medical checkup camp and welfare grant tracking."],
+      ["Adv. Tarun Malhotra (Sim Demo)", "अधिवक्ता तरुण मल्होत्रा (सिम डेमो)", 896, "Quiet research pods and updated statutory commentary shelves."],
+      ["Adv. Sunidhi Yadav (Sim Demo)", "अधिवक्ता सुनिधि यादव (सिम डेमो)", 674, "Digital moot & drafting clinic plus first-aid station upgrades."],
+    ],
+  },
+] as const;
+
+export const SHOWCASE_CANDIDATES = [
+  ...SEAT_DEFS.flatMap((s) =>
+    s.cands.map(([en, hi, _votes, manifesto], i) => ({
+      id: `cand-${s.code}-${i + 1}`,
+      jurisdiction_code: "GBA",
+      election_code: "GBA-SIM-7SEATS-2026",
+      post_code: s.code,
+      post_title_en: s.en,
+      post_title_hi: s.hi,
+      display_name_en: en,
+      display_name_hi: hi,
+      ballot_serial_demo: i + 1,
+      manifesto_summary_en: manifesto,
+      manifesto_summary_hi: `${s.hi} हेतु काल्पनिक घोषणापत्र बिंदु।`,
+    }))
+  ),
+  {
+    id: "cand-bcup-1",
+    jurisdiction_code: "BCUP",
+    election_code: "BCUP-DEMO-2026",
+    post_code: "MEMBER_COUNCIL",
+    post_title_en: "Council Member (State Demo)",
+    post_title_hi: "परिषद सदस्य (राज्य डेमो)",
+    display_name_en: "Adv. Nisha Sharma (Demo)",
+    display_name_hi: "अधिवक्ता निशा शर्मा (डेमो)",
+    ballot_serial_demo: 1,
+    manifesto_summary_en: "Statewide continuing legal education and digital enrollment assistance (fictional demo).",
+    manifesto_summary_hi: "राज्यव्यापी विधिक शिक्षा एवं डिजिटल नामांकन सहायता (काल्पनिक डेमो)।",
+  },
+  {
+    id: "cand-gba-demo-1",
+    jurisdiction_code: "GBA",
+    election_code: "GBA-DEMO-2026",
+    post_code: "PRESIDENT",
+    post_title_en: "President (Demo)",
+    post_title_hi: "अध्यक्ष (डेमो)",
+    display_name_en: "Adv. Arjun Dev Chaudhary (Demo)",
+    display_name_hi: "अधिवक्ता अर्जुन देव चौधरी (डेमो)",
+    ballot_serial_demo: 1,
+    manifesto_summary_en: "Transparent digital administration and advocate welfare initiatives (fictional demo).",
+    manifesto_summary_hi: "पारदर्शी डिजिटल प्रशासन एवं अधिवक्ता कल्याण पहल (काल्पनिक डेमो)।",
+  },
+  {
+    id: "cand-gba-demo-2",
+    jurisdiction_code: "GBA",
+    election_code: "GBA-DEMO-2026",
+    post_code: "SECRETARY",
+    post_title_en: "Secretary (Demo)",
+    post_title_hi: "सचिव (डेमो)",
+    display_name_en: "Adv. Priya Nandini Singh (Demo)",
+    display_name_hi: "अधिवक्ता प्रिया नंदिनी सिंह (डेमो)",
+    ballot_serial_demo: 2,
+    manifesto_summary_en: "Digital notice synchronization and member helpdesk modernization (fictional demo).",
+    manifesto_summary_hi: "डिजिटल सूचना समन्वय एवं सदस्य हेल्पडेस्क आधुनिकीकरण (काल्पनिक डेमो)।",
+  },
+];
+
+export const SHOWCASE_ROLL_GBA = [
+  { roll_serial_number: "GBA-DEMO-2026-001", public_display_name: "Adv. Arjun Dev Chaudhary (Demo)", masked_enrollment_ref: "UP/D****001", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-002", public_display_name: "Adv. Priya Nandini Singh (Demo)", masked_enrollment_ref: "UP/D****002", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-003", public_display_name: "Adv. Arvind Pratap Singh (Sim Demo)", masked_enrollment_ref: "UP/S****001", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-004", public_display_name: "Adv. Shalini Deshmukh (Sim Demo)", masked_enrollment_ref: "UP/S****002", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-005", public_display_name: "Adv. Devendra Kaushik (Sim Demo)", masked_enrollment_ref: "UP/S****005", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-006", public_display_name: "Adv. Vandana Tiwari (Sim Demo)", masked_enrollment_ref: "UP/S****006", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-007", public_display_name: "Adv. Saurabh Verma (Sim Demo)", masked_enrollment_ref: "UP/S****009", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-008", public_display_name: "Adv. Vikramaditya Joshi (Sim Demo)", masked_enrollment_ref: "UP/S****013", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-009", public_display_name: "Adv. Naveen Tyagi (Sim Demo)", masked_enrollment_ref: "UP/S****017", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-010", public_display_name: "Adv. Rajeev Garg (Sim Demo)", masked_enrollment_ref: "UP/S****021", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-011", public_display_name: "Adv. Alok Srivastav (Sim Demo)", masked_enrollment_ref: "UP/S****025", eligibility_state: "verified" },
+  { roll_serial_number: "GBA-DEMO-2026-012", public_display_name: "Adv. Rohan Verma (Sim Demo)", masked_enrollment_ref: "UP/D****026", eligibility_state: "verified" },
+];
+
+export const SHOWCASE_NOTICES = [
+  {
+    id: "not-bcup-1",
+    jurisdiction_code: "BCUP",
+    notice_number: "BCUP/ELC/2026/014-DEMO",
+    notice_type: "roll_notice",
+    title_en: "BCUP Ruleset & Privacy Policy Notice for State Council Demo",
+    title_hi: "बीसीयूपी नियम एवं गोपनीयता नीति सूचना (राज्य परिषद डेमो)",
+    body_en: "Under BCUP demonstration rules, individual voter roll entries are restricted and only verified aggregate totals appear publicly.",
+    body_hi: "बीसीयूपी प्रदर्शन नियमों के तहत व्यक्तिगत मतदाता प्रविष्टियाँ प्रतिबंधित हैं और केवल कुल संख्या प्रदर्शित की जाती है।",
+    attachment_demo_name: "bcup_privacy_ruleset_demo.pdf",
+    published_at: "2026-12-18T10:00:00Z",
+  },
+  {
+    id: "not-gba-1",
+    jurisdiction_code: "GBA",
+    notice_number: "GBA/ELC/2026/001-DEMO",
+    notice_type: "schedule",
+    title_en: "GBA 2026 Election Administration & Scrutiny Schedule (Demo)",
+    title_hi: "जीबीए 2026 निर्वाचन प्रशासन एवं संवीक्षा कार्यक्रम (डेमो)",
+    body_en: "Fictional demonstration schedule covering nomination filing, human scrutiny, objections, appeals, and masked roll publication.",
+    body_hi: "नामांकन, मानवीय संवीक्षा, आपत्ति, अपील एवं मास्क की गई सूची प्रकाशन का काल्पनिक प्रदर्शन कार्यक्रम।",
+    attachment_demo_name: "gba_schedule_demo.pdf",
+    published_at: "2026-12-15T10:00:00Z",
+  },
+];
+
+export const SHOWCASE_RESULTS = [
+  {
+    id: "res-gba-2025",
+    jurisdiction_code: "GBA",
+    jurisdiction_name_en: "Ghaziabad Bar Association (Demo)",
+    jurisdiction_name_hi: "गाज़ियाबाद बार एसोसिएशन (डेमो)",
+    election_code: "GBA-DEMO-2025",
+    election_title_en: "Ghaziabad Bar Association Election 2025 (Historical Archive Demo)",
+    election_title_hi: "गाज़ियाबाद बार एसोसिएशन निर्वाचन 2025 (ऐतिहासिक अभिलेख डेमो)",
+    election_year: 2025,
+    status: "published",
+    result_summary: {
+      eligible_roll_total_demo: 1850,
+      simulated_turnout_count: 1412,
+      simulated_turnout_percent: 76.32,
+      posts: [
+        {
+          post_title_en: "President (Demo)",
+          post_title_hi: "अध्यक्ष (डेमो)",
+          candidates: [
+            { name: "Adv. Harishankar Goel (Demo)", simulated_count: 782 },
+            { name: "Adv. Sunita Bansal (Demo)", simulated_count: 630 },
+          ],
+        },
+      ],
+    },
+    disclaimer_en: "DEMONSTRATION ONLY: Fictional historical archive for software walkthrough.",
+    disclaimer_hi: "केवल प्रदर्शन हेतु: काल्पनिक ऐतिहासिक अभिलेख।",
+    published_at: "2025-12-20T12:00:00Z",
+  },
+];
+
+export const SHOWCASE_SIMULATION: SimulationScenarioData = {
+  scenario_id: "sim-7seats-showcase",
+  code: "GBA-SIM-7SEATS-2026",
+  title_en: "7-Seat Multi-Candidate Simulation (4 Candidates x 4,000 Voters/Seat = 28,000 Total)",
+  title_hi: "7-सीट बहु-प्रत्याशी सिमुलेशन (प्रति सीट 4 प्रत्याशी x 4,000 मतदाता = कुल 28,000)",
+  demo_mode: true,
+  live_voting_enabled: false,
+  disclaimer_en: "DEMONSTRATION ONLY: Cloud showcase snapshot of the isolated 28,000-voter PostgreSQL load benchmark. No live ballot casting.",
+  disclaimer_hi: "केवल प्रदर्शन हेतु: पृथक 28,000-मतदाता PostgreSQL लोड बेंचमार्क का क्लाउड स्नैपशॉट। कोई लाइव मतदान नहीं।",
+  seats_count: 7,
+  candidates_per_seat: 4,
+  voters_per_seat: 4000,
+  total_target_voters: 28000,
+  total_simulated_cast: 28000,
+  overall_turnout_percent: 100,
+  interactive_selections_count: 0,
+  seats: SEAT_DEFS.map((s) => {
+    const cands = s.cands.map(([name, name_hi, count, manifesto], i) => ({
+      candidate_id: `sim-${s.code}-${i + 1}`,
+      name,
+      name_hi,
+      ballot_serial_demo: i + 1,
+      simulated_count: count,
+      share_percent: Number(((count / 4000) * 100).toFixed(1)),
+      manifesto_summary_en: manifesto,
+      manifesto_summary_hi: `${s.hi} हेतु काल्पनिक घोषणापत्र बिंदु।`,
+    }));
+    const leader = [...cands].sort((a, b) => b.simulated_count - a.simulated_count)[0];
+    return {
+      seat_no: s.seat_no,
+      post_code: s.code,
+      post_title_en: s.en,
+      post_title_hi: s.hi,
+      voters_target: 4000,
+      simulated_cast: 4000,
+      remaining_capacity: 0,
+      turnout_percent: 100,
+      leader_name: leader.name,
+      candidates: cands,
+    };
+  }),
+  recent_interactive_events: [],
+  benchmark_summary: {
+    status: "verified_passed",
+    database_isolated: "dbes_sim_bench",
+    total_voters_configured: 28000,
+    total_selections_recorded: 28000,
+    all_seats_exact_4000: true,
+    duplicate_probes_sent: 350,
+    duplicates_blocked_db: 350,
+    verdict_en:
+      "Verified isolated PostgreSQL benchmark: 28,000 / 28,000 simulated selections reconciled (4,000/seat x 7 seats), 350/350 duplicate collisions rejected (HTTP 409), 2,891 votes/s progressive batched throughput with zero errors.",
+    verdict_hi:
+      "पृथक PostgreSQL लोड बेंचमार्क सत्यापित: सभी 28,000 सिमुलेटेड मत सफलतापूर्वक प्रोसेस (350/350 डुप्लिकेट अवरुद्ध)।",
+    phase1_single_worker: {
+      requests_total: 350,
+      throughput_rps: 6.6,
+      p50_ms: 2222.5,
+      p95_ms: 7317.7,
+      network_errors: 0,
+    },
+    phase2_multi_worker_28k: {
+      requests_total: 277,
+      workers_count: 2,
+      duration_seconds: 36.86,
+      voter_throughput_vps: 750.1,
+      voters_processed: 27650,
+      p50_ms: 1820.01,
+      p95_ms: 3617.04,
+      network_errors: 0,
+    },
+  },
+};

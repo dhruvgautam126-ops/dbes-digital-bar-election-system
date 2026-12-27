@@ -137,6 +137,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
   }
 
   Future<void> _loadPublicData() async {
+    if (_api.baseUrl.isEmpty) return;
     try {
       final results = await Future.wait([
         _api.getPublicElections(),
@@ -644,12 +645,15 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: _handleSignIn,
-                      style: FilledButton.styleFrom(backgroundColor: DbesTheme.navyPrimary),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: DbesTheme.navyPrimary,
+                        foregroundColor: Colors.white,
+                      ),
                       child: const Text('Sign In to DBES Voter'),
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Local demo advocate credentials are generated in D:\\DBES\\.runtime\\LOCAL_DEMO_CREDENTIALS.txt',
+                      'Demonstration build: enter fictional advocate credentials or switch to Phone / Gmail OTP.',
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                   ] else if (_authMode == _AuthMode.otp) ...[
@@ -687,7 +691,10 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => _handleRequestOtp(),
-                      style: FilledButton.styleFrom(backgroundColor: DbesTheme.navyPrimary),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: DbesTheme.navyPrimary,
+                        foregroundColor: Colors.white,
+                      ),
                       child: Text(DbesStrings.get(_lang, 'sendDemoOtp')),
                     ),
                     if (_simulatedOtpPreview != null) ...[
@@ -780,7 +787,10 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                     const SizedBox(height: 14),
                     FilledButton(
                       onPressed: _handleRegister,
-                      style: FilledButton.styleFrom(backgroundColor: DbesTheme.navyPrimary),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: DbesTheme.navyPrimary,
+                        foregroundColor: Colors.white,
+                      ),
                       child: const Text('Submit Demo Registration'),
                     ),
                   ],
@@ -808,7 +818,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Laptop Backend Server URL (Wi-Fi LAN / Local)',
+              'Backend Server URL (HTTPS or Local / Wi-Fi LAN)',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
             ),
             const SizedBox(height: 6),
@@ -816,7 +826,7 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
               controller: _serverUrlCtrl,
               decoration: const InputDecoration(
                 isDense: true,
-                hintText: 'http://192.168.1.6:8000/api/v1',
+                hintText: 'https://your-backend.example/api/v1 or http://127.0.0.1:8000/api/v1',
                 border: OutlineInputBorder(),
               ),
             ),

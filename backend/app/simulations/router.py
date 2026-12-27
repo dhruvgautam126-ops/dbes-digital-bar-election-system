@@ -108,9 +108,9 @@ def _format_scenario_response(db: Session, scenario: SimulationScenario) -> dict
         "live_voting_enabled": False,
         "run_mode": scenario.run_mode,
         "disclaimer_en": (
-            f"{DEMO_DISCLAIMER} Non-binding interactive & 28,000-voter load simulation only."
+            f"{DEMO_DISCLAIMER['en']} Non-binding interactive & 28,000-voter load simulation only."
         ),
-        "disclaimer_hi": "केवल काल्पनिक इंटरैक्टिव एवं 28,000-मतदाता लोड सिमुलेशन — विधिक मतदान नहीं।",
+        "disclaimer_hi": f"{DEMO_DISCLAIMER['hi']} केवल काल्पनिक इंटरैक्टिव एवं 28,000-मतदाता लोड सिमुलेशन।",
         "seats_count": scenario.seats_count,
         "candidates_per_seat": scenario.candidates_per_seat,
         "voters_per_seat": scenario.voters_per_seat,

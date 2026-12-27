@@ -155,14 +155,14 @@ export function PortalShell({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
               {headerRight}
               {onRefresh ? (
                 <button
                   type="button"
                   onClick={onRefresh}
                   title={lastSyncedAt ? `Last synced: ${lastSyncedAt}` : "Sync live data"}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/50 bg-emerald-950/60 px-2.5 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-900"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-emerald-400/50 bg-emerald-950/60 px-2.5 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-900"
                 >
                   <span aria-hidden="true">↻</span>
                   <span>{lang === "hi" ? "सिंक" : "Live Sync"}</span>
@@ -174,7 +174,7 @@ export function PortalShell({
               <button
                 type="button"
                 onClick={onToggleLang}
-                className="rounded-md border border-slate-500/70 bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700"
+                className="shrink-0 rounded-md border border-slate-500/70 bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700"
               >
                 {tCommon(lang, "languageToggle")}
               </button>
@@ -182,7 +182,7 @@ export function PortalShell({
                 type="button"
                 onClick={onToggleTheme}
                 aria-label="Toggle color theme"
-                className="rounded-md border border-slate-500/70 bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700"
+                className="shrink-0 rounded-md border border-slate-500/70 bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700"
               >
                 {darkMode ? tCommon(lang, "themeLight") : tCommon(lang, "themeDark")}
               </button>
@@ -202,7 +202,7 @@ export function PortalShell({
           </div>
 
           <nav aria-label="Primary navigation" className="border-t border-slate-700/80 bg-[#163452]">
-            <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
+            <div className="mx-auto flex max-w-7xl flex-wrap gap-1 px-4 py-1.5 sm:flex-nowrap sm:overflow-x-auto sm:px-6">
               {navItems.map((item) => {
                 const active = item.id === activeTab;
                 return (

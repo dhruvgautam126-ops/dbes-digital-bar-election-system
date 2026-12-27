@@ -17,12 +17,23 @@ class DbesVoterApi {
   String baseUrl;
   String? accessToken;
 
+  static bool _isLocalOrLanHost(String host) {
+    if (host.isEmpty) return false;
+    if (host == '127.0.0.1' || host == 'localhost') return true;
+    final lan = RegExp(r'^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)');
+    return lan.hasMatch(host);
+  }
+
   static String _defaultBaseUrl() {
     const envUrl = String.fromEnvironment('DBES_API_URL', defaultValue: '');
     if (envUrl.isNotEmpty) return envUrl;
     if (kIsWeb) {
       final host = Uri.base.host.isNotEmpty ? Uri.base.host : '127.0.0.1';
-      return 'http://$host:8000/api/v1';
+      if (_isLocalOrLanHost(host) && Uri.base.scheme != 'https') {
+        return 'http://$host:8000/api/v1';
+      }
+      // On HTTPS cloud hosts (e.g. GitHub Pages / Vercel), never fire mixed-content http://<host>:8000 requests
+      return '';
     }
     if (defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux ||

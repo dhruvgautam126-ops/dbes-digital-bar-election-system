@@ -7,10 +7,20 @@ import {
   StatCard,
   StatusBadge,
   dbesFetch,
+  hasConfiguredBackend,
   tCommon,
   type LanguageCode,
   type SimulationScenarioData,
 } from "@dbes/ui-design-system";
+import {
+  SHOWCASE_CANDIDATES,
+  SHOWCASE_ELECTIONS,
+  SHOWCASE_JURISDICTIONS,
+  SHOWCASE_NOTICES,
+  SHOWCASE_RESULTS,
+  SHOWCASE_ROLL_GBA,
+  SHOWCASE_SIMULATION,
+} from "@/lib/demo-showcase";
 
 interface PublicJurisdiction {
   id: string;
@@ -111,6 +121,8 @@ export default function PublicPortalPage() {
   const [rollSearch, setRollSearch] = useState("");
   const [rollPage, setRollPage] = useState(1);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [dataMode, setDataMode] = useState<"loading" | "live" | "showcase">("loading");
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [rollData, setRollData] = useState<{
     roll_published: boolean;
     approved_count: number;
@@ -128,42 +140,132 @@ export default function PublicPortalPage() {
     }>;
   } | null>(null);
 
-  const loadPublic = useCallback(async () => {
-    const jurParam = jurFilter ? `?jurisdiction_code=${jurFilter}` : "";
-    const [ov, elecs, cands, nots, ress, sim] = await Promise.all([
-      dbesFetch<{ jurisdictions: PublicJurisdiction[] }>("/public/overview"),
-      dbesFetch<PublicElection[]>(`/public/elections${jurParam}`),
-      dbesFetch<PublicCandidate[]>(
-        `/public/candidates${jurParam}${searchTerm ? `${jurParam ? "&" : "?"}search=${encodeURIComponent(searchTerm)}` : ""}`
-      ),
-      dbesFetch<{ items: PublicNotice[] }>(
-        `/public/notices${jurParam}${searchTerm ? `${jurParam ? "&" : "?"}search=${encodeURIComponent(searchTerm)}` : ""}`
-      ),
-      dbesFetch<PublicResult[]>(`/public/results${jurParam}`),
-      dbesFetch<SimulationScenarioData>("/simulations/7-seats").catch(() => null),
-    ]);
-    setJurisdictions(ov.jurisdictions);
+  const applyShowcaseRoll = useCallback((elecId: string, q: string, page: number) => {
+    const elec = SHOWCASE_ELECTIONS.find((e) => e.id === elecId) ?? SHOWCASE_ELECTIONS[0];
+    if (elec.jurisdiction_code === "BCUP") {
+      setRollData({
+        roll_published: false,
+        approved_count: 1,
+        privacy_notice_en:
+          "Per jurisdiction ruleset, individual roll entries are restricted and not publicly published; only verified aggregate counts are displayed.",
+        privacy_notice_hi:
+          "क्षेत्राधिकार नियमों के अनुसार, व्यक्तिगत मतदाता सूची प्रविष्टियाँ सार्वजनिक रूप से प्रकाशित नहीं हैं।",
+        items: [],
+        total: 0,
+        page: 1,
+        page_size: 25,
+        total_pages: 1,
+      });
+      return;
+    }
+    const term = q.trim().toLowerCase();
+    const filtered = term
+      ? SHOWCASE_ROLL_GBA.filter(
+          (r) =>
+            r.public_display_name.toLowerCase().includes(term) ||
+            r.roll_serial_number.toLowerCase().includes(term)
+        )
+      : SHOWCASE_ROLL_GBA;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / 25));
+    const safePage = Math.min(page, totalPages);
+    setRollData({
+      roll_published: true,
+      approved_count: SHOWCASE_ROLL_GBA.length,
+      items: filtered.slice((safePage - 1) * 25, safePage * 25),
+      total: filtered.length,
+      page: safePage,
+      page_size: 25,
+      total_pages: totalPages,
+    });
+  }, []);
+
+  const applyShowcase = useCallback(() => {
+    const jFilter = jurFilter.toUpperCase();
+    const term = searchTerm.trim().toLowerCase();
+    setJurisdictions(SHOWCASE_JURISDICTIONS);
+    const elecs = jFilter
+      ? SHOWCASE_ELECTIONS.filter((e) => e.jurisdiction_code === jFilter)
+      : SHOWCASE_ELECTIONS;
     setElections(elecs);
-    setCandidates(cands);
-    setNotices(nots.items);
-    setResults(ress);
-    setSimulationData(sim);
-    const activeRollElec = selectedRollElecId || elecs[0]?.id || "";
-    if (elecs.length > 0 && !selectedRollElecId) {
-      setSelectedRollElecId(elecs[0].id);
+    setCandidates(
+      SHOWCASE_CANDIDATES.filter((c) => {
+        if (jFilter && c.jurisdiction_code !== jFilter) return false;
+        if (!term) return true;
+        return (
+          c.display_name_en.toLowerCase().includes(term) ||
+          c.post_title_en.toLowerCase().includes(term) ||
+          c.manifesto_summary_en.toLowerCase().includes(term)
+        );
+      })
+    );
+    setNotices(
+      SHOWCASE_NOTICES.filter((n) => {
+        if (jFilter && n.jurisdiction_code !== jFilter) return false;
+        if (!term) return true;
+        return n.title_en.toLowerCase().includes(term) || n.notice_number.toLowerCase().includes(term);
+      })
+    );
+    setResults(jFilter ? SHOWCASE_RESULTS.filter((r) => r.jurisdiction_code === jFilter) : SHOWCASE_RESULTS);
+    setSimulationData(SHOWCASE_SIMULATION);
+    const targetElec =
+      elecs.some((e) => e.id === selectedRollElecId) ? selectedRollElecId : elecs[0]?.id || "elec-gba-2026";
+    if (!selectedRollElecId || !elecs.some((e) => e.id === selectedRollElecId)) {
+      setSelectedRollElecId(targetElec);
     }
-    if (activeRollElec) {
-      const q = new URLSearchParams({ page: String(rollPage), page_size: "25" });
-      if (rollSearch) q.set("search", rollSearch);
-      dbesFetch<typeof rollData>(`/public/voter-roll/${activeRollElec}?${q.toString()}`)
-        .then(setRollData)
-        .catch(() => {});
+    applyShowcaseRoll(targetElec, rollSearch, rollPage);
+    setDataMode("showcase");
+    setSyncError(null);
+    setLastSyncedAt("Showcase");
+  }, [jurFilter, searchTerm, selectedRollElecId, rollSearch, rollPage, applyShowcaseRoll]);
+
+  const loadPublic = useCallback(async () => {
+    if (!hasConfiguredBackend()) {
+      applyShowcase();
+      return;
     }
-    setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
-  }, [jurFilter, searchTerm, selectedRollElecId, rollSearch, rollPage]);
+    const jurParam = jurFilter ? `?jurisdiction_code=${jurFilter}` : "";
+    try {
+      const [ov, elecs, cands, nots, ress, sim] = await Promise.all([
+        dbesFetch<{ jurisdictions: PublicJurisdiction[] }>("/public/overview"),
+        dbesFetch<PublicElection[]>(`/public/elections${jurParam}`),
+        dbesFetch<PublicCandidate[]>(
+          `/public/candidates${jurParam}${searchTerm ? `${jurParam ? "&" : "?"}search=${encodeURIComponent(searchTerm)}` : ""}`
+        ),
+        dbesFetch<{ items: PublicNotice[] }>(
+          `/public/notices${jurParam}${searchTerm ? `${jurParam ? "&" : "?"}search=${encodeURIComponent(searchTerm)}` : ""}`
+        ),
+        dbesFetch<PublicResult[]>(`/public/results${jurParam}`),
+        dbesFetch<SimulationScenarioData>("/simulations/7-seats").catch(() => null),
+      ]);
+      setJurisdictions(ov.jurisdictions);
+      setElections(elecs);
+      setCandidates(cands);
+      setNotices(nots.items);
+      setResults(ress);
+      setSimulationData(sim);
+      const activeRollElec = selectedRollElecId || elecs[0]?.id || "";
+      if (elecs.length > 0 && !selectedRollElecId) {
+        setSelectedRollElecId(elecs[0].id);
+      }
+      if (activeRollElec) {
+        const q = new URLSearchParams({ page: String(rollPage), page_size: "25" });
+        if (rollSearch) q.set("search", rollSearch);
+        dbesFetch<typeof rollData>(`/public/voter-roll/${activeRollElec}?${q.toString()}`)
+          .then(setRollData)
+          .catch(() => {});
+      }
+      setDataMode("live");
+      setSyncError(null);
+      setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
+    } catch (err) {
+      applyShowcase();
+      setSyncError((err as Error).message);
+    }
+  }, [jurFilter, searchTerm, selectedRollElecId, rollSearch, rollPage, applyShowcase]);
 
   useEffect(() => {
     loadPublic().catch(() => {});
+    if (!hasConfiguredBackend()) return;
     const timer = setInterval(() => {
       loadPublic().catch(() => {});
     }, 12000);
@@ -172,12 +274,16 @@ export default function PublicPortalPage() {
 
   useEffect(() => {
     if (!selectedRollElecId) return;
+    if (dataMode === "showcase" || !hasConfiguredBackend()) {
+      applyShowcaseRoll(selectedRollElecId, rollSearch, rollPage);
+      return;
+    }
     const q = new URLSearchParams({ page: String(rollPage), page_size: "25" });
     if (rollSearch) q.set("search", rollSearch);
     dbesFetch<typeof rollData>(`/public/voter-roll/${selectedRollElecId}?${q.toString()}`)
       .then(setRollData)
       .catch(() => {});
-  }, [selectedRollElecId, rollSearch, rollPage]);
+  }, [selectedRollElecId, rollSearch, rollPage, dataMode, applyShowcaseRoll]);
 
   function downloadNoticeDemo(notice: PublicNotice) {
     const content = [
@@ -236,6 +342,21 @@ export default function PublicPortalPage() {
         </select>
       }
     >
+      {dataMode === "showcase" ? (
+        <div
+          role="status"
+          className="mb-4 rounded-lg border border-sky-300 bg-sky-50 px-4 py-2.5 text-xs text-sky-950 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-100"
+        >
+          <strong>
+            {lang === "hi" ? "क्लाउड शोकेस मोड:" : "Cloud Showcase Mode:"}
+          </strong>{" "}
+          {lang === "hi"
+            ? "इस सार्वजनिक HTTPS साइट पर केवल काल्पनिक प्रदर्शन स्नैपशॉट दिखाया जा रहा है (कोई वास्तविक मतदाता डेटा नहीं)। लाइव बैकएंड सिंक हेतु NEXT_PUBLIC_DBES_API_URL सेट करें।"
+            : "Displaying a fictional static showcase snapshot (zero real voter data exposed). Connect an authorized HTTPS FastAPI backend via NEXT_PUBLIC_DBES_API_URL for live PostgreSQL sync."}
+          {syncError ? <span className="ml-2 font-mono opacity-80">({syncError})</span> : null}
+        </div>
+      ) : null}
+
       {activeTab === "home" ? (
         <div className="space-y-6">
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#111C2E]">
