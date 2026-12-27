@@ -123,3 +123,49 @@ jobs:
         with:
           name: dbes-voter-linux-desktop
           path: dbes-voter-linux-x64.tar.gz
+
+  flutter-voter-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Build macOS Desktop DBES Voter
+        working-directory: apps/voter-mobile
+        run: |
+          flutter config --enable-macos-desktop
+          flutter pub get
+          flutter build macos --release --dart-define=DBES_API_URL=http://127.0.0.1:8000/api/v1
+          cd build/macos/Build/Products/Release
+          zip -r "$GITHUB_WORKSPACE/dbes-voter-macos.zip" *.app
+      - name: Upload DBES Voter macOS Desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbes-voter-macos-desktop
+          path: dbes-voter-macos.zip
+
+  flutter-voter-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Generate missing iOS Runner scaffold & build unsigned IPA
+        working-directory: apps/voter-mobile
+        run: |
+          if [ ! -d "ios/Runner.xcodeproj" ]; then
+            flutter create . --platforms=ios --org org.dbes --project-name dbes_voter
+          fi
+          flutter pub get
+          flutter build ios --release --no-codesign --dart-define=DBES_API_URL=http://127.0.0.1:8000/api/v1
+          mkdir -p build/ios/ipa-staging/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa-staging/Payload/
+          cd build/ios/ipa-staging
+          zip -r "$GITHUB_WORKSPACE/dbes-voter-ios-unsigned.ipa" Payload
+      - name: Upload DBES Voter iOS Unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbes-voter-ios-unsigned
+          path: dbes-voter-ios-unsigned.ipa
