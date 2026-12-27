@@ -98,7 +98,7 @@ D:\DBES\.venv\Scripts\python.exe scripts\dbes_ctl.py build-apk
 > - **In-App Server Override**: In DBES Voter, you can change and verify **Laptop Backend Server URL** (`http://<YOUR_LAN_IP>:8000/api/v1` on mobile, `http://127.0.0.1:8000/api/v1` on desktop) directly on the sign-in or settings screen without rebuilding.
 > - **Windows Firewall**: If a phone on the same Wi-Fi cannot connect to `http://<LAN_IP>:8000`, run once in **PowerShell as Administrator**:
 >   `New-NetFirewallRule -DisplayName "DBES LAN Demo" -Direction Inbound -Protocol TCP -LocalPort 8000,3001,3004 -Action Allow`
-> - **Multi-Platform Downloads**: GitHub Actions (`.github/workflows/ci.yml`) automatically builds and uploads **Android APK (`dbes-voter-demo-apk`)**, **Web/PWA bundle (`dbes-voter-web-pwa`)**, **Windows Desktop `.exe` (`dbes-voter-windows-desktop`)**, and **Linux Desktop (`dbes-voter-linux-desktop`)** on every push to `main`.
+> - **Multi-Platform Downloads**: GitHub Actions (`.github/workflows/ci.yml`) automatically builds and uploads **Android APK (`dbes-voter-demo-apk`)**, **Web/PWA bundle (`dbes-voter-web-pwa`)**, **Windows Desktop `.exe` (`dbes-voter-windows-desktop`)**, **Linux Desktop (`dbes-voter-linux-desktop`)**, **macOS Desktop (`dbes-voter-macos-desktop`)**, and **unsigned iOS IPA (`dbes-voter-ios-unsigned`)** on every push to `main`.
 
 ---
 
