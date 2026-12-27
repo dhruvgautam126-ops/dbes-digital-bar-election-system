@@ -109,10 +109,15 @@ export default function PublicPortalPage() {
 
   const [selectedRollElecId, setSelectedRollElecId] = useState<string>("");
   const [rollSearch, setRollSearch] = useState("");
+  const [rollPage, setRollPage] = useState(1);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [rollData, setRollData] = useState<{
     roll_published: boolean;
     approved_count: number;
+    total?: number;
+    page?: number;
+    page_size?: number;
+    total_pages?: number;
     privacy_notice_en?: string;
     privacy_notice_hi?: string;
     items: Array<{
@@ -148,14 +153,14 @@ export default function PublicPortalPage() {
       setSelectedRollElecId(elecs[0].id);
     }
     if (activeRollElec) {
-      dbesFetch<typeof rollData>(
-        `/public/voter-roll/${activeRollElec}${rollSearch ? `?search=${encodeURIComponent(rollSearch)}` : ""}`
-      )
+      const q = new URLSearchParams({ page: String(rollPage), page_size: "25" });
+      if (rollSearch) q.set("search", rollSearch);
+      dbesFetch<typeof rollData>(`/public/voter-roll/${activeRollElec}?${q.toString()}`)
         .then(setRollData)
         .catch(() => {});
     }
     setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
-  }, [jurFilter, searchTerm, selectedRollElecId, rollSearch]);
+  }, [jurFilter, searchTerm, selectedRollElecId, rollSearch, rollPage]);
 
   useEffect(() => {
     loadPublic().catch(() => {});
@@ -167,12 +172,12 @@ export default function PublicPortalPage() {
 
   useEffect(() => {
     if (!selectedRollElecId) return;
-    dbesFetch<typeof rollData>(
-      `/public/voter-roll/${selectedRollElecId}${rollSearch ? `?search=${encodeURIComponent(rollSearch)}` : ""}`
-    )
+    const q = new URLSearchParams({ page: String(rollPage), page_size: "25" });
+    if (rollSearch) q.set("search", rollSearch);
+    dbesFetch<typeof rollData>(`/public/voter-roll/${selectedRollElecId}?${q.toString()}`)
       .then(setRollData)
       .catch(() => {});
-  }, [selectedRollElecId, rollSearch]);
+  }, [selectedRollElecId, rollSearch, rollPage]);
 
   function downloadNoticeDemo(notice: PublicNotice) {
     const content = [
@@ -374,7 +379,10 @@ export default function PublicPortalPage() {
             <select
               aria-label="Select election for voter roll"
               value={selectedRollElecId}
-              onChange={(e) => setSelectedRollElecId(e.target.value)}
+              onChange={(e) => {
+                setSelectedRollElecId(e.target.value);
+                setRollPage(1);
+              }}
               className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
             >
               {elections.map((el) => (
@@ -386,11 +394,47 @@ export default function PublicPortalPage() {
             <input
               type="search"
               value={rollSearch}
-              onChange={(e) => setRollSearch(e.target.value)}
+              onChange={(e) => {
+                setRollSearch(e.target.value);
+                setRollPage(1);
+              }}
               placeholder={lang === "hi" ? "मतदाता नाम या क्रमांक खोजें..." : "Search roll serial or advocate name..."}
               className="flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
             />
           </div>
+
+          {elections.find((el) => el.id === selectedRollElecId)?.code === "GBA-2026-27-BLOCKS" ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {[
+                { label: "All Imported (3,430)", q: "" },
+                { label: "Chamber 1–1130 (2,811)", q: "GBA26-M-" },
+                { label: "C Block (76)", q: "GBA26-C-" },
+                { label: "D Block (62)", q: "GBA26-D-" },
+                { label: "E Block (150)", q: "GBA26-E-" },
+                { label: "CBI Block (114)", q: "GBA26-CBI-" },
+                { label: "NB Block (217)", q: "GBA26-NB-" },
+              ].map((b) => {
+                const active = rollSearch === b.q;
+                return (
+                  <button
+                    key={b.label}
+                    type="button"
+                    onClick={() => {
+                      setRollSearch(b.q);
+                      setRollPage(1);
+                    }}
+                    className={`rounded-full px-3 py-1 font-semibold transition ${
+                      active
+                        ? "bg-[#0F2942] text-white dark:bg-amber-500 dark:text-slate-950"
+                        : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    }`}
+                  >
+                    {b.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
 
           {rollData ? (
             !rollData.roll_published ? (
@@ -404,8 +448,13 @@ export default function PublicPortalPage() {
               </div>
             ) : (
               <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111C2E]">
-                <div className="mb-3 text-xs text-slate-500">
-                  Authorized Public Roll Extract (Masked Enrollment References Only — Zero Private Contact Info)
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>
+                    Authorized Public Roll Extract (Masked Enrollment References Only — Zero Private Contact Info)
+                  </span>
+                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                    Showing {rollData.items.length} of {(rollData.total ?? rollData.approved_count).toLocaleString()} matching (Total approved: {rollData.approved_count.toLocaleString()})
+                  </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -431,6 +480,31 @@ export default function PublicPortalPage() {
                     </tbody>
                   </table>
                 </div>
+                {(rollData.total_pages ?? 1) > 1 ? (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
+                    <span className="font-mono text-slate-600 dark:text-slate-300">
+                      Page {rollData.page ?? rollPage} of {rollData.total_pages}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={(rollData.page ?? rollPage) <= 1}
+                        onClick={() => setRollPage((p) => Math.max(1, p - 1))}
+                        className="rounded border border-slate-300 px-3 py-1 font-semibold disabled:opacity-40 dark:border-slate-700"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={(rollData.page ?? rollPage) >= (rollData.total_pages ?? 1)}
+                        onClick={() => setRollPage((p) => Math.min(rollData.total_pages ?? 1, p + 1))}
+                        className="rounded bg-[#0F2942] px-3 py-1 font-semibold text-white disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             )
           ) : null}
