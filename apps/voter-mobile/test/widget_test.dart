@@ -125,10 +125,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(const DbesVoterApp());
-    expect(find.textContaining('DEMONSTRATION ONLY'), findsOneWidget);
+    expect(find.textContaining('OFFICIAL LOCAL ROLL'), findsOneWidget);
     expect(find.text('Password Login'), findsOneWidget);
     expect(find.text('Phone / Gmail OTP'), findsOneWidget);
-    expect(find.text('Laptop Backend Server URL (Wi-Fi LAN / Local)'), findsOneWidget);
+    expect(find.text('Backend Server URL (HTTPS or Local / Wi-Fi LAN)'), findsOneWidget);
     expect(find.text('Connect & Sync Server'), findsOneWidget);
 
     await tester.tap(find.text('Phone / Gmail OTP'));
@@ -163,7 +163,7 @@ void main() {
     final fakeApi = _FakeSimVoterApi();
     await tester.pumpWidget(DbesVoterApp(apiOverride: fakeApi));
 
-    await tester.enterText(find.widgetWithText(TextField, 'Advocate Email (Demo)'), 'sim@test.demo');
+    await tester.enterText(find.widgetWithText(TextField, 'Advocate Email'), 'sim@test.demo');
     await tester.enterText(find.widgetWithText(TextField, 'Password'), 'demo123');
     await tester.tap(find.text('Sign In to DBES Voter'));
     await tester.pumpAndSettle();

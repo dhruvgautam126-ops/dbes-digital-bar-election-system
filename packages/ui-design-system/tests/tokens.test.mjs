@@ -29,9 +29,9 @@ test("STATUS_REGISTRY defines all six required advocate statuses", () => {
   }
 });
 
-test("Bilingual dictionary defines English and Hindi institutional demo disclaimers", () => {
-  assert.ok(i18nSource.includes("DEMONSTRATION ENVIRONMENT ONLY"));
-  assert.ok(i18nSource.includes("केवल प्रदर्शन परिवेश"));
+test("Bilingual dictionary defines English and Hindi institutional banners", () => {
+  assert.ok(i18nSource.includes("OFFICIAL LOCAL ROLL"));
+  assert.ok(i18nSource.includes("स्थानीय आधिकारिक सूची"));
 });
 
 test("SevenSeatSimulationBoard supports interactive 7-seat sandbox and 28K benchmark telemetry", () => {
