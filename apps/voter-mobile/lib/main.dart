@@ -628,8 +628,8 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                     TextField(
                       controller: _loginEmailCtrl,
                       decoration: const InputDecoration(
-                        labelText: 'Advocate Email (Demo)',
-                        hintText: 'advocate.arjun@dbes.demo',
+                        labelText: 'Advocate Email',
+                        hintText: 'advocate@example.org',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -653,20 +653,20 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Demonstration build: enter fictional advocate credentials or switch to Phone / Gmail OTP.',
+                      'Sign in with your registered advocate credentials or switch to Phone / Gmail OTP.',
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                   ] else if (_authMode == _AuthMode.otp) ...[
                     const Text(
-                      'Enter your demo Gmail/Email (or CoP Ref) and Mobile Number to simulate local OTP access (no real SMS sent).',
+                      'Enter your registered email (or CoP Ref) and mobile number to request an OTP.',
                       style: TextStyle(fontSize: 12),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _otpEmailCtrl,
                       decoration: const InputDecoration(
-                        labelText: 'Email / Gmail (Demo)',
-                        hintText: 'advocate.arjun@dbes.demo',
+                        labelText: 'Email / Gmail',
+                        hintText: 'advocate@example.org',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -768,8 +768,8 @@ class _DbesVoterAppState extends State<DbesVoterApp> {
                     TextField(
                       controller: _regEnrollCtrl,
                       decoration: const InputDecoration(
-                        labelText: 'Bar Enrollment Reference (Fictional Demo)',
-                        hintText: 'UP/DEMO/GBA/9001',
+                        labelText: 'Bar Enrollment Number',
+                        hintText: 'UP/XXXX/YYYY',
                         border: OutlineInputBorder(),
                       ),
                     ),

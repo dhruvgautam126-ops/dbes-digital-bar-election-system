@@ -37,6 +37,26 @@ interface AdvocateDoc {
   reviewer_note: string | null;
 }
 
+interface MemberProfileData {
+  roll_serial_number: string;
+  block_code: string;
+  pdf_serial_no: number;
+  source_pdf_name: string;
+  source_page_no: number;
+  source_generated_on: string;
+  chamber_no?: string | null;
+  relation_type?: string | null;
+  guardian_name?: string | null;
+  enrollment_number?: string | null;
+  ledger_no?: string | null;
+  cop_number?: string | null;
+  address_full?: string | null;
+  mobile_raw?: string | null;
+  voter_status_pdf?: string;
+  has_photo?: boolean;
+  photo_url?: string | null;
+}
+
 interface AdvocateRecord {
   id: string;
   full_name: string;
@@ -49,11 +69,13 @@ interface AdvocateRecord {
   cop_number: string | null;
   enrollment_year: number;
   practice_city: string;
+  chamber_address_demo: string | null;
   bar_dues_cleared_demo: boolean;
   cop_valid_demo: boolean;
   verification_status: string;
   eligibility_status: string;
   status_note: string | null;
+  member_profile?: MemberProfileData | null;
   documents: AdvocateDoc[];
 }
 
@@ -119,6 +141,40 @@ interface AppealItem {
   decision_reason: string | null;
 }
 
+function AuthMemberPhoto({ url, token, alt }: { url: string; token: string; alt: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    let objUrl: string | null = null;
+    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => {
+        if (!active || !b) return;
+        objUrl = URL.createObjectURL(b);
+        setSrc(objUrl);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      if (objUrl) URL.revokeObjectURL(objUrl);
+    };
+  }, [url, token]);
+  if (!src) {
+    return (
+      <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-lg bg-[#0F2942] text-xs font-bold text-white">
+        GBA
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className="h-20 w-16 shrink-0 rounded-lg border border-slate-300 object-cover shadow-xs dark:border-slate-600"
+    />
+  );
+}
+
 export default function ScrutinyPortalPage() {
   const [lang, setLang] = useState<LanguageCode>("en");
   const [darkMode, setDarkMode] = useState(false);
@@ -137,6 +193,8 @@ export default function ScrutinyPortalPage() {
   const [selectedJurId, setSelectedJurId] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [blockFilter, setBlockFilter] = useState("");
+  const [advTotal, setAdvTotal] = useState(0);
   const [lookupRef, setLookupRef] = useState("");
   const [lookupResult, setLookupResult] = useState<string | null>(null);
 
@@ -195,10 +253,12 @@ export default function ScrutinyPortalPage() {
           pending_nominations: number;
         }>(`/scrutiny/dashboard${jurQuery}`, { token: authToken }),
         dbesFetch<ElectionItem[]>(`/elections/${jurQuery}`, { token: authToken }),
-        dbesFetch<{ items: AdvocateRecord[] }>(
+        dbesFetch<{ items: AdvocateRecord[]; total: number }>(
           `/advocates/${jurQuery}${jurQuery ? "&" : "?"}page_size=50${
             searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ""
-          }${statusFilter ? `&verification_status=${encodeURIComponent(statusFilter)}` : ""}`,
+          }${statusFilter ? `&verification_status=${encodeURIComponent(statusFilter)}` : ""}${
+            blockFilter ? `&block_code=${encodeURIComponent(blockFilter)}` : ""
+          }`,
           { token: authToken }
         ),
         dbesFetch<EligibilityReviewItem[]>(`/eligibility/reviews${jurQuery}`, { token: authToken }),
@@ -213,6 +273,7 @@ export default function ScrutinyPortalPage() {
       setDashboard(dash);
       setElections(elecs);
       setAdvocates(advPage.items);
+      setAdvTotal(advPage.total ?? advPage.items.length);
       setReviews(revs);
       setNominations(noms);
       setObjections(objs);
@@ -225,7 +286,7 @@ export default function ScrutinyPortalPage() {
       setSelectedElectionId((prev) => prev || elecs[0]?.id || "");
       setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
     },
-    [searchTerm, statusFilter]
+    [searchTerm, statusFilter, blockFilter]
   );
 
   useEffect(() => {
@@ -708,6 +769,23 @@ export default function ScrutinyPortalPage() {
                 <option value="appeal_pending">Appeal Pending</option>
                 <option value="rejected">Rejected</option>
               </select>
+              <select
+                aria-label="Filter by block"
+                value={blockFilter}
+                onChange={(e) => setBlockFilter(e.target.value)}
+                className="rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value="">All Blocks</option>
+                <option value="M">Chamber 1–1130 (M)</option>
+                <option value="C">C Block</option>
+                <option value="D">D Block</option>
+                <option value="E">E Block</option>
+                <option value="CBI">CBI Block</option>
+                <option value="NB">NB Block</option>
+              </select>
+            </div>
+            <div className="text-[11px] font-mono text-slate-500">
+              Showing {advocates.length} of {advTotal.toLocaleString()} matching advocate profiles
             </div>
 
             <div className="space-y-2">
@@ -740,21 +818,37 @@ export default function ScrutinyPortalPage() {
             {selectedAdv ? (
               <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111C2E]">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-                  <div>
-                    <h2 className="text-lg font-bold text-[#0F2942] dark:text-white">
-                      {selectedAdv.full_name}
-                    </h2>
-                    <p className="font-mono text-xs text-slate-600 dark:text-slate-400">
-                      {selectedAdv.bar_enrollment_number} | CoP: {selectedAdv.cop_number || "Not Provided"} | Year:{" "}
-                      {selectedAdv.enrollment_year}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      City: {selectedAdv.practice_city} | Bar Dues Cleared:{" "}
-                      {selectedAdv.bar_dues_cleared_demo ? "Yes (Demo)" : "Pending"}
-                    </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-                      Email: {selectedAdv.email} | Mobile: {selectedAdv.phone_masked || "Not linked"}
-                    </p>
+                  <div className="flex items-start gap-3">
+                    {selectedAdv.member_profile?.has_photo && selectedAdv.member_profile.photo_url ? (
+                      <AuthMemberPhoto
+                        url={`${new URL(getApiBaseUrl()).origin}${selectedAdv.member_profile.photo_url}`}
+                        token={token}
+                        alt={selectedAdv.full_name}
+                      />
+                    ) : null}
+                    <div>
+                      <h2 className="text-lg font-bold text-[#0F2942] dark:text-white">
+                        {selectedAdv.full_name}
+                      </h2>
+                      {selectedAdv.member_profile?.guardian_name ? (
+                        <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                          {selectedAdv.member_profile.relation_type || "S/O"}:{" "}
+                          {selectedAdv.member_profile.guardian_name}
+                        </p>
+                      ) : null}
+                      <p className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                        {selectedAdv.bar_enrollment_number} | CoP: {selectedAdv.cop_number || "Not Provided"} | Year:{" "}
+                        {selectedAdv.enrollment_year}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        City: {selectedAdv.practice_city} | Bar Dues Cleared:{" "}
+                        {selectedAdv.bar_dues_cleared_demo ? "Yes (Demo)" : "Pending"}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                        Email: {selectedAdv.email} | Mobile:{" "}
+                        {selectedAdv.member_profile?.mobile_raw || selectedAdv.phone_masked || "Not linked"}
+                      </p>
+                    </div>
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <StatusBadge status={selectedAdv.eligibility_status} lang={lang} />
@@ -768,6 +862,46 @@ export default function ScrutinyPortalPage() {
                     </button>
                   </div>
                 </div>
+
+                {selectedAdv.member_profile ? (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold uppercase tracking-wider text-[#0F2942] dark:text-amber-400">
+                        Official PDF Member Profile (Restricted Officer View)
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {selectedAdv.member_profile.roll_serial_number} • Block {selectedAdv.member_profile.block_code}
+                      </span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      <div>
+                        <div className="text-[10px] text-slate-500">Chamber No.</div>
+                        <div className="font-mono font-semibold">{selectedAdv.member_profile.chamber_no || "—"}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-slate-500">Ledger No.</div>
+                        <div className="font-mono font-semibold">{selectedAdv.member_profile.ledger_no || "—"}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-slate-500">PDF Status</div>
+                        <div className="font-semibold text-emerald-700 dark:text-emerald-400">
+                          {selectedAdv.member_profile.voter_status_pdf || "Active"}
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2 lg:col-span-3">
+                        <div className="text-[10px] text-slate-500">Full PDF Address</div>
+                        <div className="font-medium text-slate-800 dark:text-slate-200">
+                          {selectedAdv.member_profile.address_full || "Not provided in PDF"}
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2 lg:col-span-3 text-[10px] text-slate-500">
+                        Source: <span className="font-mono">{selectedAdv.member_profile.source_pdf_name}</span> • Page{" "}
+                        {selectedAdv.member_profile.source_page_no} • Generated{" "}
+                        {selectedAdv.member_profile.source_generated_on}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
 
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">

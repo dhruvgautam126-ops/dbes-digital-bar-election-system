@@ -6,11 +6,17 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.advocates.models import Advocate, AdvocateDocument
-from app.advocates.schemas import AdvocateDocumentOut, AdvocateOut, AdvocateProfileUpdate, DocumentReviewRequest
+from app.advocates.schemas import (
+    AdvocateDocumentOut,
+    AdvocateOut,
+    AdvocateProfileUpdate,
+    DocumentReviewRequest,
+    MemberProfileOut,
+)
 from app.auth.models import User
 from app.config import get_settings
 from app.core.audit_chain import record_audit_event
@@ -23,6 +29,58 @@ from app.database import get_db
 from app.jurisdictions.models import Jurisdiction
 
 router = APIRouter(prefix="/advocates", tags=["Advocates & Demo Documents"])
+
+_LOCAL_PHOTO_DIR = Path(__file__).resolve().parents[3] / ".runtime" / "member_photos"
+
+
+def _has_member_profiles_table(db: Session) -> bool:
+    return bool(
+        db.execute(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM information_schema.tables "
+                "WHERE table_schema = 'public' AND table_name = 'member_profiles')"
+            )
+        ).scalar()
+    )
+
+
+def _load_member_profile(db: Session, advocate_id: uuid.UUID) -> MemberProfileOut | None:
+    if not _has_member_profiles_table(db):
+        return None
+    row = db.execute(
+        text(
+            """
+            SELECT roll_serial_number, block_code, pdf_serial_no, source_pdf_name, source_page_no,
+                   source_generated_on, chamber_no, relation_type, guardian_name, enrollment_number,
+                   ledger_no, cop_number, address_full, mobile_raw, voter_status_pdf, photo_filename
+            FROM member_profiles
+            WHERE advocate_id = :adv_id
+            """
+        ),
+        {"adv_id": str(advocate_id)},
+    ).mappings().first()
+    if not row:
+        return None
+    has_photo = bool(row["photo_filename"] and (_LOCAL_PHOTO_DIR / row["photo_filename"]).exists())
+    return MemberProfileOut(
+        roll_serial_number=row["roll_serial_number"],
+        block_code=row["block_code"],
+        pdf_serial_no=row["pdf_serial_no"],
+        source_pdf_name=row["source_pdf_name"],
+        source_page_no=row["source_page_no"],
+        source_generated_on=row["source_generated_on"],
+        chamber_no=row["chamber_no"],
+        relation_type=row["relation_type"],
+        guardian_name=row["guardian_name"],
+        enrollment_number=row["enrollment_number"],
+        ledger_no=row["ledger_no"],
+        cop_number=row["cop_number"],
+        address_full=row["address_full"],
+        mobile_raw=row["mobile_raw"],
+        voter_status_pdf=row["voter_status_pdf"],
+        has_photo=has_photo,
+        photo_url=f"/api/v1/advocates/{advocate_id}/photo" if has_photo else None,
+    )
 
 ALLOWED_DOC_TYPES = {
     "enrollment_certificate",
@@ -75,6 +133,7 @@ def _serialize_advocate(db: Session, adv: Advocate, include_docs: bool = True) -
         accessibility_high_contrast=adv.accessibility_high_contrast,
         accessibility_font_scale=adv.accessibility_font_scale,
         is_demo_record=adv.is_demo_record,
+        member_profile=_load_member_profile(db, adv.id),
         documents=docs,
         created_at=adv.created_at,
         updated_at=adv.updated_at,
@@ -285,6 +344,7 @@ def list_advocates(
     jurisdiction_id: uuid.UUID | None = Query(default=None),
     verification_status: str | None = Query(default=None),
     eligibility_status: str | None = Query(default=None),
+    block_code: str | None = Query(default=None, max_length=16),
     search: str | None = Query(default=None, max_length=100),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
@@ -307,12 +367,25 @@ def list_advocates(
         stmt = stmt.where(Advocate.verification_status == verification_status)
     if eligibility_status:
         stmt = stmt.where(Advocate.eligibility_status == eligibility_status)
+    if block_code and _has_member_profiles_table(db):
+        matched_ids = [
+            r[0]
+            for r in db.execute(
+                text("SELECT advocate_id FROM member_profiles WHERE upper(block_code) = :blk"),
+                {"blk": block_code.strip().upper()},
+            ).all()
+        ]
+        if matched_ids:
+            stmt = stmt.where(Advocate.id.in_(matched_ids))
+        else:
+            return build_paginated_response([], 0, params)
     if search:
         term = f"%{search.strip()}%"
         stmt = stmt.where(
             (User.full_name.ilike(term))
             | (Advocate.bar_enrollment_number.ilike(term))
             | (Advocate.practice_city.ilike(term))
+            | (Advocate.chamber_address_demo.ilike(term))
         )
 
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
@@ -321,6 +394,35 @@ def list_advocates(
     ).scalars().all()
     items = [_serialize_advocate(db, a, include_docs=True).model_dump() for a in rows]
     return build_paginated_response(items, total, params)
+
+
+@router.get("/{advocate_id}/photo")
+def get_advocate_member_photo(
+    advocate_id: uuid.UUID,
+    ctx: AuthContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+):
+    """Serve extracted member photo strictly to owner or jurisdiction-scoped Scrutiny Officer."""
+    adv = db.execute(select(Advocate).where(Advocate.id == advocate_id)).scalar_one_or_none()
+    if not adv:
+        raise DBESError(status_code=404, code="advocate_not_found", message_en="Advocate record not found.")
+    if adv.user_id != ctx.user.id:
+        enforce_jurisdiction_permission(
+            ctx, db, permission="advocates:read_restricted", jurisdiction_id=adv.primary_jurisdiction_id
+        )
+    if not _has_member_profiles_table(db):
+        raise DBESError(status_code=404, code="member_photo_not_found", message_en="Photo not available.")
+    row = db.execute(
+        text("SELECT photo_filename, photo_mime_type FROM member_profiles WHERE advocate_id = :adv_id"),
+        {"adv_id": str(advocate_id)},
+    ).mappings().first()
+    if not row or not row["photo_filename"]:
+        raise DBESError(status_code=404, code="member_photo_not_found", message_en="Photo not available.")
+    base_dir = _LOCAL_PHOTO_DIR.resolve()
+    file_path = (base_dir / Path(row["photo_filename"]).name).resolve()
+    if base_dir not in file_path.parents or not file_path.exists():
+        raise DBESError(status_code=404, code="member_photo_not_found", message_en="Photo file missing.")
+    return FileResponse(path=file_path, media_type=row["photo_mime_type"] or "image/jpeg")
 
 
 @router.get("/lookup-enrollment")

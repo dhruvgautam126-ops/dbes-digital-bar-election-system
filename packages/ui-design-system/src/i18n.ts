@@ -5,7 +5,7 @@ export const COMMON_STRINGS: Record<LanguageCode, Record<string, string>> = {
     brandTitle: "Digital Bar Election System (DBES)",
     brandSubtitle: "Ghaziabad Bar Association & Bar Council of Uttar Pradesh",
     demoBanner:
-      "DEMONSTRATION ENVIRONMENT ONLY — Fictional advocate records and simulated administrative workflows. No live voting or legally binding election results.",
+      "OFFICIAL LOCAL ROLL — Ghaziabad Bar Association 2026-27 (3,430 Verified Profiles). Live ballot casting disabled pending Bar Council authorization.",
     languageToggle: "हिन्दी",
     themeLight: "Light",
     themeDark: "Dark",
@@ -21,7 +21,7 @@ export const COMMON_STRINGS: Record<LanguageCode, Record<string, string>> = {
     brandTitle: "डिजिटल बार निर्वाचन प्रणाली (DBES)",
     brandSubtitle: "गाज़ियाबाद बार एसोसिएशन एवं उत्तर प्रदेश बार काउंसिल",
     demoBanner:
-      "केवल प्रदर्शन परिवेश — काल्पनिक अधिवक्ता अभिलेख और सिम्युलेटेड प्रशासनिक कार्यप्रवाह। कोई लाइव मतदान या विधिक रूप से बाध्यकारी परिणाम नहीं।",
+      "स्थानीय आधिकारिक सूची — गाज़ियाबाद बार एसोसिएशन 2026-27 (3,430 सत्यापित प्रोफ़ाइल)। बार काउंसिल स्वीकृति तक लाइव मतदान अक्षम है।",
     languageToggle: "English",
     themeLight: "लाइट",
     themeDark: "डार्क",

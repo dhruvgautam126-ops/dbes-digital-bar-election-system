@@ -5,10 +5,12 @@ Never exposes advocate emails, phone numbers, chamber addresses, uploaded docume
 internal scrutiny notes, automated discrepancy flags, or confidential complaints.
 """
 
+from pathlib import Path
 import uuid
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from fastapi.responses import FileResponse
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.candidates.models import Candidate
@@ -21,6 +23,19 @@ from app.jurisdictions.models import ElectionRuleset, Jurisdiction
 from app.results.models import CertifiedResult
 
 router = APIRouter(prefix="/public", tags=["DBES Public Portal (Privacy-Filtered)"])
+
+_LOCAL_PHOTO_DIR = Path(__file__).resolve().parents[3] / ".runtime" / "member_photos"
+
+
+def _has_member_profiles_table(db: Session) -> bool:
+    return bool(
+        db.execute(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM information_schema.tables "
+                "WHERE table_schema = 'public' AND table_name = 'member_profiles')"
+            )
+        ).scalar()
+    )
 
 
 @router.get("/overview")
@@ -268,19 +283,130 @@ def get_public_authorized_voter_roll(
         .offset(params.offset)
         .limit(params.page_size)
     ).scalars().all()
-    items = [
-        {
-            "roll_serial_number": r.roll_serial_number,
-            "public_display_name": r.public_display_name,
-            "masked_enrollment_ref": r.masked_enrollment_ref,
-            "eligibility_state": r.eligibility_state,
-            "is_demo": r.is_demo,
-        }
-        for r in rows
-    ]
+
+    profile_by_serial: dict[str, dict] = {}
+    if rows and _has_member_profiles_table(db):
+        serials = [r.roll_serial_number for r in rows]
+        prof_rows = db.execute(
+            text(
+                """
+                SELECT roll_serial_number, block_code, chamber_no, ledger_no, cop_number,
+                       relation_type, guardian_name, photo_filename
+                FROM member_profiles
+                WHERE roll_serial_number = ANY(:serials)
+                """
+            ),
+            {"serials": serials},
+        ).mappings().all()
+        profile_by_serial = {p["roll_serial_number"]: dict(p) for p in prof_rows}
+
+    items = []
+    for r in rows:
+        mp = profile_by_serial.get(r.roll_serial_number)
+        has_photo = bool(mp and mp.get("photo_filename") and (_LOCAL_PHOTO_DIR / mp["photo_filename"]).exists())
+        items.append(
+            {
+                "roll_serial_number": r.roll_serial_number,
+                "public_display_name": r.public_display_name,
+                "masked_enrollment_ref": r.masked_enrollment_ref,
+                "eligibility_state": r.eligibility_state,
+                "is_demo": r.is_demo,
+                "block_code": mp["block_code"] if mp else None,
+                "chamber_no": mp["chamber_no"] if mp else None,
+                "ledger_no": mp["ledger_no"] if mp else None,
+                "cop_number": mp["cop_number"] if mp else None,
+                "relation_type": mp["relation_type"] if mp else None,
+                "guardian_name": mp["guardian_name"] if mp else None,
+                "has_photo": has_photo,
+                "photo_url": f"/api/v1/public/member-photos/{r.roll_serial_number}" if has_photo else None,
+            }
+        )
     res = build_paginated_response(items, total, params)
     res.update({"election_id": election.id, "roll_published": True, "approved_count": approved_total})
     return res
+
+
+@router.get("/member-profiles/{roll_serial_number}")
+def get_public_member_profile(
+    roll_serial_number: str,
+    db: Session = Depends(get_db),
+):
+    """Privacy-filtered public directory profile card for a verified roll member.
+
+    NEVER returns raw mobile number, full residential address, or email address.
+    """
+    entry = db.execute(
+        select(ElectoralRollEntry).where(
+            ElectoralRollEntry.roll_serial_number == roll_serial_number.strip(),
+            ElectoralRollEntry.roll_status == "approved",
+        )
+    ).scalar_one_or_none()
+    if not entry:
+        raise DBESError(status_code=404, code="member_profile_not_found", message_en="Member roll profile not found.")
+
+    mp = None
+    if _has_member_profiles_table(db):
+        row = db.execute(
+            text(
+                """
+                SELECT roll_serial_number, block_code, pdf_serial_no, source_pdf_name, source_page_no,
+                       source_generated_on, chamber_no, relation_type, guardian_name, ledger_no,
+                       cop_number, voter_status_pdf, photo_filename
+                FROM member_profiles
+                WHERE roll_serial_number = :serial
+                """
+            ),
+            {"serial": entry.roll_serial_number},
+        ).mappings().first()
+        mp = dict(row) if row else None
+
+    has_photo = bool(mp and mp.get("photo_filename") and (_LOCAL_PHOTO_DIR / mp["photo_filename"]).exists())
+    return {
+        "roll_serial_number": entry.roll_serial_number,
+        "public_display_name": entry.public_display_name,
+        "masked_enrollment_ref": entry.masked_enrollment_ref,
+        "eligibility_state": entry.eligibility_state,
+        "block_code": mp["block_code"] if mp else None,
+        "pdf_serial_no": mp["pdf_serial_no"] if mp else None,
+        "chamber_no": mp["chamber_no"] if mp else None,
+        "relation_type": mp["relation_type"] if mp else None,
+        "guardian_name": mp["guardian_name"] if mp else None,
+        "ledger_no": mp["ledger_no"] if mp else None,
+        "cop_number": mp["cop_number"] if mp else None,
+        "voter_status_pdf": mp["voter_status_pdf"] if mp else "Active",
+        "source_pdf_name": mp["source_pdf_name"] if mp else None,
+        "source_page_no": mp["source_page_no"] if mp else None,
+        "source_generated_on": mp["source_generated_on"] if mp else None,
+        "has_photo": has_photo,
+        "photo_url": f"/api/v1/public/member-photos/{entry.roll_serial_number}" if has_photo else None,
+        "privacy_notice_en": (
+            "Full mobile number and residential address are restricted to the authenticated Advocate "
+            "and MFA-verified Scrutiny Officers."
+        ),
+    }
+
+
+@router.get("/member-photos/{roll_serial_number}")
+def get_public_member_photo(
+    roll_serial_number: str,
+    db: Session = Depends(get_db),
+):
+    """Serve locally extracted member photo when present in gitignored .runtime/member_photos."""
+    if not _has_member_profiles_table(db):
+        raise DBESError(status_code=404, code="member_photo_not_found", message_en="Photo not available.")
+    row = db.execute(
+        text(
+            "SELECT photo_filename, photo_mime_type FROM member_profiles WHERE roll_serial_number = :serial"
+        ),
+        {"serial": roll_serial_number.strip()},
+    ).mappings().first()
+    if not row or not row["photo_filename"]:
+        raise DBESError(status_code=404, code="member_photo_not_found", message_en="Photo not available.")
+    base_dir = _LOCAL_PHOTO_DIR.resolve()
+    file_path = (base_dir / Path(row["photo_filename"]).name).resolve()
+    if base_dir not in file_path.parents or not file_path.exists():
+        raise DBESError(status_code=404, code="member_photo_not_found", message_en="Photo file missing.")
+    return FileResponse(path=file_path, media_type=row["photo_mime_type"] or "image/jpeg")
 
 
 @router.get("/results")

@@ -41,6 +41,24 @@ DBES deliberately separates **election administration** from **ballot casting**.
 
 ---
 
+## Video Tutorials & Walkthroughs (Narrated MP4)
+
+Six `1280×720` H.264 + AAC `.mp4` walkthrough videos with spoken English explanation cover every DBES portal, workflow, and approval readiness check:
+
+| # | Video | Duration | Contents | Availability |
+| :-: | :--- | :---: | :--- | :--- |
+| **00** | `00_DBES_Complete_Explanation_Master.mp4` | `4:01` | Complete combined executive presentation across all 5 videos | Local Desktop `DBES Tutorial Videos\` *(private — includes Videos 01–03)* |
+| **01** | `01_Public_Portal_Real_3430_Profiles.mp4` | `0:55` | Public Home, Schedule, block filters, Member Profile modal with photo & source PDF page, 7-seat sim, notices, Hindi/English & Dark Mode | Local Desktop `DBES Tutorial Videos\` *(private — shows real member names & photos)* |
+| **02** | `02_Scrutiny_Portal_Verify_And_Add_Profiles.mp4` | `0:50` | MFA officer login, KPI dashboard, full restricted dossier (photo/address/mobile), human-only verification, nominations, objections, appeals & reports | Local Desktop `DBES Tutorial Videos\` *(private — shows restricted officer dossier)* |
+| **03** | `03_Audit_Admin_Portal_Votes_And_Security.mp4` | `0:58` | MFA admin login, health & SHA-256 backups, elections & notices, RBAC, dual-control corrections, certification, 7-seat × 28K sim & audit chain verifier | Local Desktop `DBES Tutorial Videos\` *(private — shows member names in RBAC table)* |
+| **04** | [04_Voter_Portal_Register_Check_Profile_And_Sim.mp4](videos/04_Voter_Portal_Register_Check_Profile_And_Sim.mp4) | `0:41` | Flutter Voter App across Web/PWA, Windows `.exe`, Android APK, macOS, Linux & iOS: Password Login, OTP, **New Register**, server URL & 5 tabs | **Public — [Play / Download MP4](videos/04_Voter_Portal_Register_Check_Profile_And_Sim.mp4)** |
+| **05** | [05_Committee_Approval_Overview_And_API.mp4](videos/05_Committee_Approval_Overview_And_API.mp4) | `0:34` | Real-life feasibility briefing, FastAPI OpenAPI Docs (84+ endpoints), `HTTP 404` live-voting guard & Go-Live approval checklist | **Public — [Play / Download MP4](videos/05_Committee_Approval_Overview_And_API.mp4)** |
+
+> [!NOTE]
+> **Privacy Protection:** Because this GitHub repository is public, Videos `00`, `01`, `02`, and `03` (which show local imported member records) are stored strictly in the presenter's private Desktop folder (`DBES Tutorial Videos\`) and are intentionally excluded from Git. Only the two zero-PII videos (`04` and `05`) are hosted here.
+
+---
+
 ## Visual Walkthrough (Verified Demonstration Screenshots)
 
 | DBES Public (EN) | DBES Public (HI) | DBES Scrutiny Workbench | DBES Admin & Audit Chain | DBES Voter (Mobile) |

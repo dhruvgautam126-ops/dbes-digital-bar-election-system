@@ -3,7 +3,7 @@ class DbesStrings {
     'en': {
       'appTitle': 'DBES Voter',
       'demoBanner':
-          'DEMONSTRATION ONLY: Fictional advocate records. No live ballot casting or legal eligibility decisions by AI.',
+          'OFFICIAL LOCAL ROLL — Ghaziabad Bar Association 2026-27 (3,430 Verified Profiles). Live ballot casting disabled pending Bar Council authorization.',
       'tabHome': 'Profile & Docs',
       'tabElections': 'Elections',
       'tabSimulator': '7-Seat Sim',
@@ -30,7 +30,7 @@ class DbesStrings {
     'hi': {
       'appTitle': 'डीबीईएस मतदाता',
       'demoBanner':
-          'केवल प्रदर्शन: काल्पनिक अधिवक्ता अभिलेख। कोई लाइव मतदान या एआई द्वारा विधिक निर्णय नहीं।',
+          'स्थानीय आधिकारिक सूची — गाज़ियाबाद बार एसोसिएशन 2026-27 (3,430 सत्यापित प्रोफ़ाइल)। बार काउंसिल स्वीकृति तक लाइव मतदान अक्षम है।',
       'tabHome': 'प्रोफ़ाइल',
       'tabElections': 'निर्वाचन',
       'tabSimulator': '7-सीट सिम',

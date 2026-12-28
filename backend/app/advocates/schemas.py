@@ -44,6 +44,26 @@ class AdvocateDocumentOut(BaseModel):
     reviewed_at: datetime | None
 
 
+class MemberProfileOut(BaseModel):
+    roll_serial_number: str
+    block_code: str
+    pdf_serial_no: int
+    source_pdf_name: str
+    source_page_no: int
+    source_generated_on: str
+    chamber_no: str | None = None
+    relation_type: str | None = None
+    guardian_name: str | None = None
+    enrollment_number: str | None = None
+    ledger_no: str | None = None
+    cop_number: str | None = None
+    address_full: str | None = None
+    mobile_raw: str | None = None
+    voter_status_pdf: str = "Active"
+    has_photo: bool = False
+    photo_url: str | None = None
+
+
 class AdvocateOut(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
@@ -73,6 +93,7 @@ class AdvocateOut(BaseModel):
     accessibility_high_contrast: bool
     accessibility_font_scale: float
     is_demo_record: bool
+    member_profile: MemberProfileOut | None = None
     documents: list[AdvocateDocumentOut] = []
     created_at: datetime
     updated_at: datetime
